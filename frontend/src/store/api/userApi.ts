@@ -17,6 +17,17 @@ export interface UserStats {
   newCustomers: number;
 }
 
+export type UpdateUserBody = Partial<
+  Pick<User, 'email' | 'fullName' | 'phone' | 'role' | 'isActive'> & {
+    password: string;
+  }
+>;
+
+export interface DeleteUserResult {
+  mode: 'deleted' | 'deactivated';
+  history: { orders: number; reviews: number; chatMessages: number };
+}
+
 export const userApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getUserStats: builder.query<ApiResponse<UserStats>, { role?: string } | void>({
@@ -45,10 +56,14 @@ export const userApi = baseApi.injectEndpoints({
     }),
     updateUser: builder.mutation<
       ApiResponse<User>,
-      { id: string; body: Partial<Pick<User, 'fullName' | 'phone' | 'isActive'>> }
+      { id: string; body: UpdateUserBody }
     >({
       query: ({ id, body }) => ({ url: `/users/${id}`, method: 'PATCH', body }),
       invalidatesTags: (_r, _e, { id }) => [{ type: 'User', id }, 'User'],
+    }),
+    deleteUser: builder.mutation<ApiResponse<DeleteUserResult>, string>({
+      query: (id) => ({ url: `/users/${id}`, method: 'DELETE' }),
+      invalidatesTags: (_r, _e, id) => [{ type: 'User', id }, 'User'],
     }),
   }),
 });
@@ -59,4 +74,5 @@ export const {
   useGetUserQuery,
   useCreateUserMutation,
   useUpdateUserMutation,
+  useDeleteUserMutation,
 } = userApi;

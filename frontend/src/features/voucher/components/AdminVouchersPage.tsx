@@ -13,6 +13,7 @@ import {
   AdminToolbar,
   ConfirmDialog,
 } from '@/components/admin';
+import { useAuth } from '@/hooks/useAuth';
 import { FormField } from '@/components/common/FormField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,6 +46,7 @@ type FormData = z.infer<typeof schema>;
 export function AdminVouchersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isSystemAdmin } = useAuth();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const limit = Number(searchParams.get('limit')) || 10;
   const search = searchParams.get('search') ?? '';
@@ -126,10 +128,12 @@ export function AdminVouchersPage() {
         title={vi.admin.vouchers}
         description={vi.admin.vouchersDesc}
         action={
-          <Button onClick={() => { setEditId(null); reset(); setShowForm(true); }}>
-            <Plus className="mr-2 h-4 w-4" />
-            {vi.admin.createVoucher}
-          </Button>
+          isSystemAdmin && (
+            <Button onClick={() => { setEditId(null); reset(); setShowForm(true); }}>
+              <Plus className="mr-2 h-4 w-4" />
+              {vi.admin.createVoucher}
+            </Button>
+          )
         }
       />
 
@@ -238,10 +242,10 @@ export function AdminVouchersPage() {
               </Badge>
             ),
           },
-          {
+          ...(isSystemAdmin ? [{
             key: 'id',
             header: vi.common.actions,
-            render: (r) => (
+            render: (r: Voucher) => (
               <div className="flex gap-1">
                 <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
                   {vi.admin.edit}
@@ -251,7 +255,7 @@ export function AdminVouchersPage() {
                 </Button>
               </div>
             ),
-          },
+          }] : []),
         ]}
       />
 

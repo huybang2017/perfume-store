@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -13,7 +14,9 @@ import { UserRole } from '../../../common/constants';
 import { UserQueryDto } from '../dto/user-query.dto';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { UpdateUserDto } from '../dto/update-user.dto';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { UserService } from '../services/user.service';
+import type { Actor } from '../services/user.service';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -23,20 +26,20 @@ export class UserController {
 
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
-  getStats(@Query('role') role?: string) {
-    return this.userService.getStats(role);
+  getStats(@CurrentUser() actor: Actor, @Query('role') role?: string) {
+    return this.userService.getStats(actor, role);
   }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
-  findAll(@Query() query: UserQueryDto) {
-    return this.userService.findAll(query);
+  findAll(@CurrentUser() actor: Actor, @Query() query: UserQueryDto) {
+    return this.userService.findAll(actor, query);
   }
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
-  findOne(@Param('id') id: string) {
-    return this.userService.findOne(id);
+  findOne(@CurrentUser() actor: Actor, @Param('id') id: string) {
+    return this.userService.findOne(actor, id);
   }
 
   @Post()
@@ -47,7 +50,17 @@ export class UserController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
-    return this.userService.update(id, dto);
+  update(
+    @CurrentUser() actor: Actor,
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+  ) {
+    return this.userService.update(actor, id, dto);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.ADMIN)
+  remove(@CurrentUser() actor: Actor, @Param('id') id: string) {
+    return this.userService.remove(actor, id);
   }
 }

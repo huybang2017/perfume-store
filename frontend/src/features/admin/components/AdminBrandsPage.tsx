@@ -22,11 +22,13 @@ import {
 } from '@/store/api/brandApi';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { vi } from '@/lib/i18n';
+import { useAuth } from '@/hooks/useAuth';
 import type { Brand } from '@/types/api';
 
 export function AdminBrandsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isSystemAdmin } = useAuth();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const limit = Number(searchParams.get('limit')) || 10;
   const search = searchParams.get('search') ?? '';
@@ -76,10 +78,12 @@ export function AdminBrandsPage() {
         title={vi.admin.brands}
         description={vi.admin.brandsDesc}
         action={
-          <Button onClick={() => setShowForm(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            {vi.admin.addBrand}
-          </Button>
+          isSystemAdmin && (
+            <Button onClick={() => setShowForm(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              {vi.admin.addBrand}
+            </Button>
+          )
         }
       />
       <AdminStatsRow
@@ -168,9 +172,11 @@ export function AdminBrandsPage() {
                 >
                   {vi.admin.edit}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setDeleteId(r.id)}>
-                  {vi.admin.delete}
-                </Button>
+                {isSystemAdmin && (
+                  <Button size="sm" variant="ghost" onClick={() => setDeleteId(r.id)}>
+                    {vi.admin.delete}
+                  </Button>
+                )}
               </div>
             ),
           },

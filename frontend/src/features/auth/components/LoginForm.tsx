@@ -13,6 +13,7 @@ import { useLoginMutation } from '@/store/api/authApi';
 import { setCredentials } from '@/store/slices/authSlice';
 import { vi } from '@/lib/i18n';
 import { ROUTES } from '@/constants/routes';
+import { resolveLoginRedirect } from '@/lib/role-routes';
 
 const schema = z.object({
   email: z.string().email(vi.auth.invalidEmail),
@@ -54,17 +55,12 @@ export function LoginForm() {
           }),
         );
 
-        const redirect = searchParams.get('redirect');
-        const isStaff =
-          res.data.user.role === 'admin' || res.data.user.role === 'staff';
-
-        if (redirect && (isStaff || !redirect.startsWith('/admin'))) {
-          router.push(redirect);
-        } else if (isStaff) {
-          router.push(ROUTES.admin.dashboard);
-        } else {
-          router.push(ROUTES.home);
-        }
+        router.push(
+          resolveLoginRedirect(
+            searchParams.get('redirect'),
+            res.data.user.role,
+          ),
+        );
       }
     } catch {
       setError('password', { message: vi.auth.invalidCredentials });

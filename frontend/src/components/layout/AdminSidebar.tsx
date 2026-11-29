@@ -3,20 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Package,
-  Tags,
-  Award,
-  Warehouse,
-  ShoppingCart,
-  CreditCard,
-  Users,
-  Ticket,
-  MessageCircle,
-  MessageSquare,
-  Settings,
-  UserCog,
-  Layers,
+  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
   Store,
@@ -24,37 +11,42 @@ import {
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/constants/routes';
 import { vi } from '@/lib/i18n';
+import { viUsers } from '@/lib/i18n/vi.users';
 import { Button } from '@/components/ui/button';
-
-const links = [
-  { href: ROUTES.admin.dashboard, label: vi.admin.dashboard, icon: LayoutDashboard },
-  { href: ROUTES.admin.products, label: vi.admin.products, icon: Package },
-  { href: ROUTES.admin.variants, label: vi.admin.variants, icon: Layers },
-  { href: ROUTES.admin.reviews, label: vi.admin.reviews, icon: MessageSquare },
-  { href: ROUTES.admin.categories, label: vi.admin.categories, icon: Tags },
-  { href: ROUTES.admin.brands, label: vi.admin.brands, icon: Award },
-  { href: ROUTES.admin.inventory, label: vi.admin.inventory, icon: Warehouse },
-  { href: ROUTES.admin.orders, label: vi.admin.orders, icon: ShoppingCart },
-  { href: ROUTES.admin.payments, label: vi.admin.payments, icon: CreditCard },
-  { href: ROUTES.admin.customers, label: vi.admin.customers, icon: Users },
-  { href: ROUTES.admin.vouchers, label: vi.admin.vouchers, icon: Ticket },
-  { href: ROUTES.admin.chat, label: vi.admin.chat, icon: MessageCircle },
-  { href: ROUTES.admin.settings, label: vi.admin.settings, icon: Settings },
-  { href: ROUTES.admin.users, label: vi.admin.users, icon: UserCog },
-];
+import { useAuth } from '@/hooks/useAuth';
+import type { DashboardArea } from '@/lib/role-routes';
+import { SIDEBAR_MENUS } from '@/components/layout/sidebar-menus';
 
 interface AdminSidebarProps {
+  area: DashboardArea;
   collapsed: boolean;
   onToggle: () => void;
+  /** Bản hiển thị trong ngăn kéo trên màn hình nhỏ. */
+  mobile?: boolean;
 }
 
-export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
+export function AdminSidebar({
+  area,
+  collapsed,
+  onToggle,
+  mobile,
+}: AdminSidebarProps) {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const links = SIDEBAR_MENUS[area];
+  // Chỉ quản trị viên dùng được cả hai khu.
+  const otherArea =
+    user?.role !== 'admin'
+      ? null
+      : area === 'admin'
+        ? { href: ROUTES.staff.dashboard, label: viUsers.areas.toStaff }
+        : { href: ROUTES.admin.dashboard, label: viUsers.areas.toAdmin };
 
   return (
     <aside
       className={cn(
-        'hidden shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-300 md:flex',
+        'shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-300',
+        mobile ? 'flex' : 'hidden md:flex',
         collapsed ? 'w-[72px]' : 'w-64',
       )}
     >
@@ -65,11 +57,14 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
         )}
       >
         {!collapsed && (
-          <Link href={ROUTES.admin.dashboard} className="flex items-center gap-2">
+          <Link href={links[0].href} className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
               <Store className="h-4 w-4" />
             </div>
-            <span className="font-semibold text-slate-900">{vi.brand.name}</span>
+            <span className="flex flex-col leading-tight">
+              <span className="font-semibold text-slate-900">{vi.brand.name}</span>
+              <span className="text-xs text-slate-500">{viUsers.areas[area]}</span>
+            </span>
           </Link>
         )}
         <Button
@@ -84,7 +79,7 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto p-3">
         {links.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+          const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}
@@ -104,6 +99,21 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps) {
           );
         })}
       </nav>
+      {otherArea && (
+        <div className="border-t border-slate-200 p-3">
+          <Link
+            href={otherArea.href}
+            title={otherArea.label}
+            className={cn(
+              'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50',
+              collapsed && 'justify-center px-2',
+            )}
+          >
+            <ArrowLeftRight className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>{otherArea.label}</span>}
+          </Link>
+        </div>
+      )}
       {!collapsed && (
         <div className="border-t border-slate-200 p-4">
           <p className="text-xs text-slate-400">{vi.admin.version}</p>

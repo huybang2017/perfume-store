@@ -150,7 +150,7 @@ export function AdminProductsPage() {
         title={vi.admin.products}
         description={vi.admin.productsDesc}
         action={
-          <Link href={`${ROUTES.admin.products}/new`}>
+          <Link href={`${ROUTES.staff.products}/new`}>
             <Button>{vi.admin.addNew}</Button>
           </Link>
         }
@@ -368,7 +368,7 @@ export function AdminProductsPage() {
               header: vi.common.actions,
               render: (r) => (
                 <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
-                  <Link href={`${ROUTES.admin.products}/${r.id}`}>
+                  <Link href={`${ROUTES.staff.products}/${r.id}`}>
                     <Button size="sm" variant="outline">{vi.admin.edit}</Button>
                   </Link>
                   <Button

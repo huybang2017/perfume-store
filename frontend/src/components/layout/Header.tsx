@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { logout } from '@/store/slices/authSlice';
 import { vi } from '@/lib/i18n';
 import { ROUTES } from '@/constants/routes';
+import { areaOf, homeForRole } from '@/lib/role-routes';
 import { cn } from '@/lib/utils';
 
 const navLinks = [
@@ -134,10 +135,10 @@ export function Header() {
           )}
           {isAdmin && (
             <Link
-              href={ROUTES.admin.dashboard}
+              href={homeForRole(user?.role)}
               className={cn(
                 'flex items-center gap-1.5 rounded-sm px-4 py-2 text-xs uppercase tracking-widest font-medium transition-colors',
-                pathname.startsWith('/admin')
+                areaOf(pathname)
                   ? 'text-primary border-b-2 border-primary'
                   : 'text-text-secondary hover:text-primary',
               )}

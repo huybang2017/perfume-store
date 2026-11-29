@@ -1,15 +1,28 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/constants/routes';
 import { vi } from '@/lib/i18n';
+import {
+  AREA_ROLES,
+  homeForRole,
+  type DashboardArea,
+} from '@/lib/role-routes';
 
-export function AdminGuard({ children }: { children: React.ReactNode }) {
+export function AdminGuard({
+  area,
+  children,
+}: {
+  area: DashboardArea;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
-  const { isAuthenticated, isAdmin, user, token } = useAuth();
+  const pathname = usePathname();
+  const { isAuthenticated, user, token } = useAuth();
   const [mounted, setMounted] = useState(false);
+  const allowed = !!user && AREA_ROLES[area].includes(user.role);
 
   useEffect(() => {
     setMounted(true);
@@ -18,13 +31,15 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted) return;
     if (!isAuthenticated && !token) {
-      router.replace(`${ROUTES.auth.login}?redirect=${ROUTES.admin.dashboard}`);
+      router.replace(
+        `${ROUTES.auth.login}?redirect=${encodeURIComponent(pathname)}`,
+      );
       return;
     }
-    if (user && !isAdmin) {
-      router.replace(ROUTES.home);
+    if (user && !allowed) {
+      router.replace(homeForRole(user.role));
     }
-  }, [mounted, isAuthenticated, isAdmin, user, token, router]);
+  }, [mounted, isAuthenticated, allowed, user, token, pathname, router]);
 
   if (!mounted) {
     return (
@@ -42,11 +57,11 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (user && !isAdmin) {
+  if (user && !allowed) {
     return null;
   }
 
-  if ((isAuthenticated || token) && !user) {
+  if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface text-sm text-slate-600">
         {vi.common.loading}
