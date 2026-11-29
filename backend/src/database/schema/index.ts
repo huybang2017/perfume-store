@@ -4,6 +4,7 @@ export * from './brands';
 export * from './products';
 export * from './product-variants';
 export * from './orders';
+export * from './invoices';
 export * from './payments';
 export * from './carts';
 export * from './vouchers';

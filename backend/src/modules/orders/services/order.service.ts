@@ -18,7 +18,9 @@ import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
 import { BulkOrderDto, OrderBulkAction } from '../dto/bulk-order.dto';
 import { NewOrderItem } from '../../../database/schema/orders';
 import { OrderMapper } from '../mappers/order.mapper';
+import { CUSTOMER_CANCELLABLE } from '../order-status';
 import { OrderRepository } from '../repositories/order.repository';
+import { OrderLifecycleService } from './order-lifecycle.service';
 
 @Injectable()
 export class OrderService {
@@ -28,6 +30,7 @@ export class OrderService {
     private readonly productRepository: ProductRepository,
     private readonly variantRepository: VariantRepository,
     private readonly voucherService: VoucherService,
+    private readonly orderLifecycle: OrderLifecycleService,
   ) {}
 
   async findAll(query: OrderQueryDto, userId: string, role: string) {
@@ -56,20 +59,36 @@ export class OrderService {
     return successResponse(stats, MSG.ORDERS_RETRIEVED);
   }
 
-  async bulkAction(dto: BulkOrderDto) {
+  /** Each order is processed on its own; failures are reported, not hidden. */
+  async bulkAction(dto: BulkOrderDto, staffId: string) {
+    let succeeded = 0;
+    const failed: { id: string; orderNumber?: string; reason: string }[] = [];
+
     for (const id of dto.ids) {
-      if (dto.action === OrderBulkAction.CONFIRM) {
-        await this.updateStatus(id, { status: OrderStatus.CONFIRMED });
-      } else if (dto.action === OrderBulkAction.CANCEL) {
-        const order = await this.orderRepository.findById(id);
-        if (order && order.status !== OrderStatus.CANCELLED) {
-          await this.cancel(id, order.userId, UserRole.ADMIN, {
-            reason: 'Bulk cancelled by admin',
-          });
+      try {
+        if (dto.action === OrderBulkAction.CONFIRM) {
+          await this.orderLifecycle.approve(id, staffId);
+        } else {
+          await this.orderLifecycle.cancel(id, 'Nhân viên hủy hàng loạt');
         }
+        succeeded += 1;
+      } catch (error) {
+        if (!(error instanceof BusinessException)) throw error;
+        const order = await this.orderRepository.findById(id);
+        failed.push({
+          id,
+          orderNumber: order?.orderNumber,
+          reason: error.message,
+        });
       }
     }
-    return successResponse(null, 'Bulk update completed');
+
+    return successResponse(
+      { succeeded, failed },
+      failed.length
+        ? `Đã xử lý ${succeeded} đơn, ${failed.length} đơn không thành công`
+        : `Đã xử lý ${succeeded} đơn`,
+    );
   }
 
   async findOne(id: string, userId: string, role: string) {
@@ -90,6 +109,7 @@ export class OrderService {
     const { cart, items } =
       await this.cartService.getCartItemsForCheckout(userId);
 
+    // Stock is only checked here; it is taken out when staff approve the order.
     let subtotal = 0;
     const orderItemsData: NewOrderItem[] = [];
 
@@ -141,16 +161,6 @@ export class OrderService {
       oi.orderId = orderId;
     }
 
-    for (const item of items) {
-      const updated = await this.variantRepository.decrementStock(
-        item.variantId,
-        item.quantity,
-      );
-      if (!updated) {
-        throw new BusinessException(`Insufficient stock for ${item.productName}`);
-      }
-    }
-
     await this.orderRepository.createWithItems(
       {
         id: orderId,
@@ -183,25 +193,17 @@ export class OrderService {
     );
   }
 
-  async updateStatus(id: string, dto: UpdateOrderStatusDto) {
-    const order = await this.orderRepository.findById(id);
-    if (!order) throw new BusinessException(MSG.ORDER_NOT_FOUND, 404);
-
-    const statusNotes: Partial<Record<OrderStatus, string>> = {
-      [OrderStatus.CONFIRMED]: 'Order confirmed',
-      [OrderStatus.PROCESSING]: 'Order is being packed',
-      [OrderStatus.SHIPPED]: 'Order handed to carrier',
-      [OrderStatus.DELIVERED]: 'Delivered successfully',
-    };
-
-    await this.orderRepository.updateStatus(
-      id,
-      dto.status,
-      statusNotes[dto.status],
-    );
-
-    if (dto.status === OrderStatus.DELIVERED) {
-      await this.orderRepository.updatePaymentStatus(id, 'paid');
+  async updateStatus(
+    id: string,
+    dto: UpdateOrderStatusDto,
+    staffId: string,
+  ) {
+    if (dto.status === OrderStatus.CANCELLED) {
+      await this.orderLifecycle.cancel(id, 'Nhân viên hủy đơn');
+    } else if (dto.status === OrderStatus.CONFIRMED) {
+      await this.orderLifecycle.approve(id, staffId);
+    } else {
+      await this.orderLifecycle.advance(id, dto.status);
     }
 
     const full = await this.orderRepository.findByIdWithItems(id);
@@ -212,44 +214,18 @@ export class OrderService {
   }
 
   async cancel(id: string, userId: string, role: string, dto?: CancelOrderDto) {
-    const result = await this.orderRepository.findByIdWithItems(id);
-    if (!result) throw new BusinessException(MSG.ORDER_NOT_FOUND, 404);
+    const order = await this.orderRepository.findById(id);
+    if (!order) throw new BusinessException(MSG.ORDER_NOT_FOUND, 404);
 
     const isStaff = role === UserRole.ADMIN || role === UserRole.STAFF;
-    if (!isStaff && result.order.userId !== userId) {
+    if (!isStaff && order.userId !== userId) {
       throw new BusinessException(MSG.ORDER_NOT_FOUND, 404);
     }
 
-    if (result.order.status === OrderStatus.CANCELLED) {
-      throw new BusinessException(MSG.ORDER_CANCELLED);
-    }
-    const cancellable = [OrderStatus.PENDING, OrderStatus.CONFIRMED];
-    if (!isStaff && !cancellable.includes(result.order.status as OrderStatus)) {
-      throw new BusinessException(MSG.ORDER_CANNOT_CANCEL);
-    }
-
-    for (const item of result.items) {
-      if (item.variantId) {
-        await this.variantRepository.restoreStock(
-          item.variantId,
-          Number(item.quantity),
-        );
-      } else {
-        await this.productRepository.restoreStock(
-          item.productId,
-          Number(item.quantity),
-        );
-      }
-    }
-
-    if (dto?.reason) {
-      await this.orderRepository.setCancelReason(id, dto.reason);
-    }
-
-    await this.orderRepository.updateStatus(
+    await this.orderLifecycle.cancel(
       id,
-      OrderStatus.CANCELLED,
       dto?.reason ?? 'Order cancelled',
+      isStaff ? undefined : CUSTOMER_CANCELLABLE,
     );
 
     const full = await this.orderRepository.findByIdWithItems(id);

@@ -20,6 +20,7 @@ import {
   NewProductVariant,
 } from '../../../database/schema/product-variants';
 import { products } from '../../../database/schema/products';
+import type { DbExecutor } from '../../../database';
 
 export interface VariantOptionInput {
   name: string;
@@ -83,8 +84,11 @@ export class VariantRepository extends BaseRepository {
     return row;
   }
 
-  async findByProductId(productId: string): Promise<ProductVariant[]> {
-    return this.db
+  async findByProductId(
+    productId: string,
+    db: DbExecutor = this.db,
+  ): Promise<ProductVariant[]> {
+    return db
       .select()
       .from(productVariants)
       .where(eq(productVariants.productId, productId))
@@ -192,8 +196,8 @@ export class VariantRepository extends BaseRepository {
     };
   }
 
-  async getAggregates(productId: string) {
-    const [row] = await this.db
+  async getAggregates(productId: string, db: DbExecutor = this.db) {
+    const [row] = await db
       .select({
         priceMin: sql<number>`MIN(CAST(${productVariants.price} AS DECIMAL(12,2)))`,
         priceMax: sql<number>`MAX(CAST(${productVariants.price} AS DECIMAL(12,2)))`,
@@ -215,13 +219,13 @@ export class VariantRepository extends BaseRepository {
     };
   }
 
-  async syncProductAggregates(productId: string) {
-    const agg = await this.getAggregates(productId);
-    const variants = await this.findByProductId(productId);
+  async syncProductAggregates(productId: string, db: DbExecutor = this.db) {
+    const agg = await this.getAggregates(productId, db);
+    const variants = await this.findByProductId(productId, db);
     const active = variants.filter((v) => v.isActive);
     const first = active[0] ?? variants[0];
 
-    await this.db
+    await db
       .update(products)
       .set({
         price: first ? String(first.price) : '0',
@@ -466,12 +470,16 @@ export class VariantRepository extends BaseRepository {
     return this.syncProductThumbnail(productId);
   }
 
-  /** Atomic decrement — returns undefined if insufficient stock or inactive */
+  /**
+   * Atomic decrement — returns undefined if the variant is missing, inactive or
+   * has less than `quantity` in stock. Call syncStockAggregates afterwards.
+   */
   async decrementStock(
     variantId: string,
     quantity: number,
+    db: DbExecutor = this.db,
   ): Promise<ProductVariant | undefined> {
-    const result = await this.db
+    const [updated] = await db
       .update(productVariants)
       .set({ stock: sql`${productVariants.stock} - ${quantity}` })
       .where(
@@ -480,16 +488,25 @@ export class VariantRepository extends BaseRepository {
           eq(productVariants.isActive, true),
           gte(productVariants.stock, quantity),
         ),
-      );
+      )
+      .returning();
+    return updated;
+  }
 
-    const affected = (result as unknown as { affectedRows?: number })
-      ?.affectedRows;
-    if (affected === 0) return undefined;
-
-    const variant = await this.findById(variantId);
-    if (!variant) return undefined;
-    await this.syncProductAggregates(variant.productId);
-    return variant;
+  /**
+   * Recompute products.stock after variant stock changes. Product rows are locked
+   * in a fixed order first, so two transactions touching different variants of
+   * one product cannot overwrite each other's total.
+   */
+  async syncStockAggregates(productIds: string[], db: DbExecutor) {
+    for (const productId of [...new Set(productIds)].sort()) {
+      await db
+        .select({ id: products.id })
+        .from(products)
+        .where(eq(products.id, productId))
+        .for('update');
+      await this.syncProductAggregates(productId, db);
+    }
   }
 
   async findVariantIdsByOptionValue(
@@ -588,14 +605,21 @@ export class VariantRepository extends BaseRepository {
     return { colors, sizes };
   }
 
-  async restoreStock(variantId: string, quantity: number): Promise<void> {
-    const variant = await this.findById(variantId);
-    if (!variant) return;
-    await this.db
+  /**
+   * Atomic increment — returns undefined if the variant no longer exists.
+   * Call syncStockAggregates afterwards.
+   */
+  async restoreStock(
+    variantId: string,
+    quantity: number,
+    db: DbExecutor = this.db,
+  ): Promise<ProductVariant | undefined> {
+    const [updated] = await db
       .update(productVariants)
-      .set({ stock: variant.stock + quantity })
-      .where(eq(productVariants.id, variantId));
-    await this.syncProductAggregates(variant.productId);
+      .set({ stock: sql`${productVariants.stock} + ${quantity}` })
+      .where(eq(productVariants.id, variantId))
+      .returning();
+    return updated;
   }
 
   async bulkUpdate(

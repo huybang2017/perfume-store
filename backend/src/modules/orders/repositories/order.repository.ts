@@ -1,6 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { and, asc, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  like,
+  lt,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import {
   orders,
@@ -14,6 +25,8 @@ import {
 } from '../../../database/schema/orders';
 import { OrderQueryDto, OrderSortOption } from '../dto/order-query.dto';
 import { OrderStatus } from '../../../common/constants';
+import { parseDayRange } from '../../../common/utils/date-range.util';
+import type { DbExecutor } from '../../../database';
 
 @Injectable()
 export class OrderRepository extends BaseRepository {
@@ -26,8 +39,21 @@ export class OrderRepository extends BaseRepository {
     return row;
   }
 
-  async findItemsByOrderId(orderId: string): Promise<OrderItem[]> {
-    return this.db
+  /** SELECT ... FOR UPDATE; only meaningful inside a transaction */
+  async lockById(id: string, tx: DbExecutor): Promise<Order | undefined> {
+    const [row] = await tx
+      .select()
+      .from(orders)
+      .where(eq(orders.id, id))
+      .for('update');
+    return row;
+  }
+
+  async findItemsByOrderId(
+    orderId: string,
+    db: DbExecutor = this.db,
+  ): Promise<OrderItem[]> {
+    return db
       .select()
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId));
@@ -45,8 +71,9 @@ export class OrderRepository extends BaseRepository {
     orderId: string,
     status: Order['status'],
     note?: string | null,
+    db: DbExecutor = this.db,
   ) {
-    await this.db.insert(orderStatusHistory).values({
+    await db.insert(orderStatusHistory).values({
       id: randomUUID(),
       orderId,
       status,
@@ -81,36 +108,12 @@ export class OrderRepository extends BaseRepository {
     return (await this.findById(order.id))!;
   }
 
-  async updateStatus(
-    id: string,
-    status: Order['status'],
-    note?: string | null,
-  ): Promise<Order | undefined> {
-    await this.db.update(orders).set({ status }).where(eq(orders.id, id));
-    await this.addStatusHistory(id, status, note);
-    return this.findById(id);
-  }
-
-  async setCancelReason(id: string, reason: string) {
-    await this.db
-      .update(orders)
-      .set({ cancelReason: reason })
-      .where(eq(orders.id, id));
-  }
-
   async update(
     id: string,
     data: Partial<NewOrder>,
-  ): Promise<Order | undefined> {
-    await this.db.update(orders).set(data).where(eq(orders.id, id));
-    return this.findById(id);
-  }
-
-  async updatePaymentStatus(id: string, paymentStatus: Order['paymentStatus']) {
-    await this.db
-      .update(orders)
-      .set({ paymentStatus })
-      .where(eq(orders.id, id));
+    db: DbExecutor = this.db,
+  ): Promise<void> {
+    await db.update(orders).set(data).where(eq(orders.id, id));
   }
 
   async findAll(query: OrderQueryDto, userId?: string) {
@@ -134,6 +137,8 @@ export class OrderRepository extends BaseRepository {
       );
     }
 
+    const range = parseDayRange(query.dateFrom, query.dateTo);
+
     const filters = [
       userId ? eq(orders.userId, userId) : undefined,
       query.status ? eq(orders.status, query.status) : undefined,
@@ -146,10 +151,8 @@ export class OrderRepository extends BaseRepository {
       query.paymentMethod
         ? sql`${orders.paymentMethod} = ${query.paymentMethod}`
         : undefined,
-      query.dateFrom
-        ? sql`${orders.createdAt} >= ${query.dateFrom}`
-        : undefined,
-      query.dateTo ? sql`${orders.createdAt} <= ${query.dateTo}` : undefined,
+      range.from ? gte(orders.createdAt, range.from) : undefined,
+      range.toExclusive ? lt(orders.createdAt, range.toExclusive) : undefined,
       searchFilter,
     ].filter(Boolean);
 

@@ -17,7 +17,11 @@ import { VnpayGateway } from '../../../integrations/payment-gateways/vnpay.gatew
 import { MomoGateway } from '../../../integrations/payment-gateways/momo.gateway';
 import { OrderService } from '../../orders/services/order.service';
 import { OrderRepository } from '../../orders/repositories/order.repository';
-import { VariantRepository } from '../../products/repositories/variant.repository';
+import {
+  InsufficientStockException,
+  OrderTransitionException,
+} from '../../orders/order.exceptions';
+import { OrderLifecycleService } from '../../orders/services/order-lifecycle.service';
 import { CheckoutPaymentDto } from '../dto/checkout-payment.dto';
 import { PaymentQueryDto } from '../dto/payment-query.dto';
 import { PaymentRepository } from '../repositories/payment.repository';
@@ -30,7 +34,7 @@ export class PaymentService {
     private readonly paymentRepository: PaymentRepository,
     private readonly orderService: OrderService,
     private readonly orderRepository: OrderRepository,
-    private readonly variantRepository: VariantRepository,
+    private readonly orderLifecycle: OrderLifecycleService,
     private readonly config: ConfigService,
     private readonly vnpay: VnpayGateway,
     private readonly momo: MomoGateway,
@@ -190,14 +194,23 @@ export class PaymentService {
     };
   }
 
+  /**
+   * Records a successful payment. A pending order is approved through the normal
+   * approval flow (takes stock, issues the invoice). The money is recorded even
+   * when approval is impossible; `warning` then explains why.
+   */
   async markPaid(
     payment: { id: string; orderId: string; paymentStatus: string },
     gatewayTxnId: string | null,
     message: string,
     gatewayResponse?: Record<string, unknown>,
-  ) {
-    if (payment.paymentStatus === PaymentStatus.PAID) {
-      return payment;
+    staffId: string | null = null,
+  ): Promise<{ warning?: string }> {
+    if (
+      payment.paymentStatus === PaymentStatus.PAID ||
+      payment.paymentStatus === PaymentStatus.REFUNDED
+    ) {
+      return {};
     }
 
     await this.paymentRepository.update(payment.id, {
@@ -211,23 +224,55 @@ export class PaymentService {
       PaymentStatus.PAID,
       message,
     );
-    await this.orderRepository.updateStatus(
-      payment.orderId,
-      OrderStatus.CONFIRMED,
-      'Payment successful — order confirmed',
-    );
+    // Set before approving so the invoice snapshot shows the order as paid.
     await this.orderRepository.update(payment.orderId, {
       paymentStatus: 'paid',
     });
 
-    return this.paymentRepository.findById(payment.id);
+    return this.approvePaidOrder(payment.orderId, staffId);
+  }
+
+  private async approvePaidOrder(
+    orderId: string,
+    staffId: string | null,
+  ): Promise<{ warning?: string }> {
+    try {
+      await this.orderLifecycle.approve(
+        orderId,
+        staffId,
+        'Thanh toán thành công — đơn hàng được duyệt tự động',
+      );
+      return {};
+    } catch (error) {
+      let status: OrderStatus;
+      let warning: string;
+      if (error instanceof InsufficientStockException) {
+        status = OrderStatus.PENDING;
+        warning = `Đã nhận thanh toán nhưng chưa duyệt được đơn. ${error.message}`;
+      } else if (error instanceof OrderTransitionException) {
+        // Already approved or further along: nothing left to do.
+        if (error.from !== OrderStatus.CANCELLED) return {};
+        status = OrderStatus.CANCELLED;
+        warning = 'Đã nhận thanh toán cho đơn hàng đã hủy — cần hoàn tiền';
+      } else {
+        throw error;
+      }
+      await this.orderRepository.addStatusHistory(orderId, status, warning);
+      return { warning };
+    }
   }
 
   async markFailed(paymentId: string, message: string) {
     const payment = await this.paymentRepository.findById(paymentId);
     if (!payment) return;
 
-    if (payment.paymentStatus === PaymentStatus.PAID) return;
+    if (
+      payment.paymentStatus === PaymentStatus.PAID ||
+      payment.paymentStatus === PaymentStatus.REFUNDED ||
+      payment.paymentStatus === PaymentStatus.FAILED
+    ) {
+      return;
+    }
 
     await this.paymentRepository.update(paymentId, {
       paymentStatus: PaymentStatus.FAILED,
@@ -237,11 +282,10 @@ export class PaymentService {
       PaymentStatus.FAILED,
       message,
     );
+    // Stock is not touched here: only cancelling the order returns it.
     await this.orderRepository.update(payment.orderId, {
       paymentStatus: 'failed',
     });
-
-    await this.releaseOrderStock(payment.orderId);
   }
 
   async refundPayment(paymentId: string, note?: string) {
@@ -272,19 +316,6 @@ export class PaymentService {
       }),
       'Refunded',
     );
-  }
-
-  private async releaseOrderStock(orderId: string) {
-    const full = await this.orderRepository.findByIdWithItems(orderId);
-    if (!full) return;
-    for (const item of full.items) {
-      if (item.variantId) {
-        await this.variantRepository.restoreStock(
-          item.variantId,
-          Number(item.quantity),
-        );
-      }
-    }
   }
 
   async handleVnpayReturn(query: Record<string, string>) {
@@ -368,7 +399,11 @@ export class PaymentService {
     return { resultCode: 1001, message: 'Failed' };
   }
 
-  async confirmBankTransfer(paymentId: string, adminNote?: string) {
+  async confirmBankTransfer(
+    paymentId: string,
+    staffId: string,
+    adminNote?: string,
+  ) {
     const payment = await this.paymentRepository.findById(paymentId);
     if (!payment) throw new BusinessException('Payment not found', 404);
     if (payment.paymentMethod !== PaymentMethod.BANK_TRANSFER) {
@@ -378,10 +413,12 @@ export class PaymentService {
       throw new BusinessException('Payment already confirmed');
     }
 
-    await this.markPaid(
+    const { warning } = await this.markPaid(
       payment,
       `BANK-${Date.now()}`,
       adminNote ?? 'Admin confirmed bank transfer received',
+      undefined,
+      staffId,
     );
 
     const updated = await this.paymentRepository.findById(paymentId);
@@ -391,7 +428,7 @@ export class PaymentService {
       PaymentMapper.toResponse(updated!, history, {
         orderNumber: order?.orderNumber,
       }),
-      'Payment confirmed',
+      warning ?? 'Payment confirmed',
     );
   }
 
@@ -460,6 +497,18 @@ export class PaymentService {
     const order = await this.orderRepository.findById(orderId);
     if (!order || order.userId !== userId) {
       throw new BusinessException(MSG.ORDER_NOT_FOUND, 404);
+    }
+    // A paid order is approved automatically, so a customer may only "confirm"
+    // the stand-in page of an online gateway that has no credentials yet.
+    const method = payment.paymentMethod as PaymentMethod;
+    const isDemoGateway =
+      (method === PaymentMethod.VNPAY && !this.vnpay.isConfigured()) ||
+      (method === PaymentMethod.MOMO && !this.momo.isConfigured());
+    if (!isDemoGateway) {
+      throw new BusinessException(
+        'Chỉ xác nhận thử được giao dịch VNPay/MoMo ở chế độ demo',
+        403,
+      );
     }
     if (payment.paymentStatus === PaymentStatus.PAID) {
       return successResponse({ orderId }, 'Already paid');

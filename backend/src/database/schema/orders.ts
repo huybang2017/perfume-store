@@ -1,4 +1,5 @@
 import {
+  boolean,
   json,
   numeric,
   pgEnum,
@@ -46,6 +47,8 @@ export const orders = pgTable('orders', {
     .notNull()
     .default('unpaid'),
   cancelReason: text('cancel_reason'),
+  /** true while the items of this order are taken out of stock */
+  stockDeducted: boolean('stock_deducted').notNull().default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at')
     .defaultNow()

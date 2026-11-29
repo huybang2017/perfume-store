@@ -55,8 +55,8 @@ export class OrderController {
 
   @Patch('bulk')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
-  bulkOrders(@Body() dto: BulkOrderDto) {
-    return this.orderService.bulkAction(dto);
+  bulkOrders(@Body() dto: BulkOrderDto, @CurrentUser('id') userId: string) {
+    return this.orderService.bulkAction(dto, userId);
   }
 
   @Post('checkout')
@@ -75,8 +75,12 @@ export class OrderController {
 
   @Patch(':id/status')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateOrderStatusDto) {
-    return this.orderService.updateStatus(id, dto);
+  updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateOrderStatusDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.orderService.updateStatus(id, dto, userId);
   }
 
   @Patch(':id/cancel')
