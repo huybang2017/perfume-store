@@ -124,7 +124,7 @@ export class ProductController {
 
   @ApiBearerAuth()
   @Delete(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
   remove(@Param('id') id: string) {
     return this.productService.remove(id);
   }

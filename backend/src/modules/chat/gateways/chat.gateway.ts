@@ -3,6 +3,7 @@ import {
   ConnectedSocket,
   MessageBody,
   OnGatewayConnection,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -11,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from '../services/chat.service';
+import { UserRepository } from '../../users/repositories/user.repository';
 
 @WebSocketGateway({
   namespace: '/chat',
@@ -19,7 +21,7 @@ import { ChatService } from '../services/chat.service';
     credentials: true,
   },
 })
-export class ChatGateway implements OnGatewayConnection {
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
   @WebSocketServer()
   server: Server;
 
@@ -28,32 +30,49 @@ export class ChatGateway implements OnGatewayConnection {
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly userRepository: UserRepository,
   ) {}
 
+  /**
+   * Xác thực trước khi socket kết nối xong. Vai trò và trạng thái khoá được đọc
+   * từ CSDL, không tin vai trò ghi trong token.
+   */
+  afterInit(server: Server) {
+    server.use((socket, next) => {
+      const token = socket.handshake.auth?.token as string | undefined;
+      if (!token) return next();
+      this.authenticate(socket, token).then(
+        () => next(),
+        () => next(new Error('Unauthorized')),
+      );
+    });
+  }
+
+  private async authenticate(socket: Socket, token: string) {
+    const payload = this.jwtService.verify<{ sub: string }>(token, {
+      secret: this.config.getOrThrow<string>('jwt.secret'),
+    });
+    const user = await this.userRepository.findById(payload.sub);
+    if (!user || !user.isActive) throw new Error('Unauthorized');
+    socket.data.userId = user.id;
+    socket.data.role = user.role;
+  }
+
+  /** Ngắt socket đang mở của tài khoản vừa bị khoá, xoá hoặc đổi quyền. */
+  disconnectUser(userId: string) {
+    this.server?.in(`user:${userId}`).disconnectSockets(true);
+  }
+
   handleConnection(client: Socket) {
-    const token = client.handshake.auth?.token as string | undefined;
     const guestId = client.handshake.auth?.guestId as string | undefined;
+    const userId = client.data.userId as string | undefined;
 
-    if (token) {
-      try {
-        const payload = this.jwtService.verify<{
-          sub: string;
-          role: 'customer' | 'admin' | 'staff';
-        }>(token, {
-          secret: this.config.getOrThrow<string>('jwt.secret'),
-        });
-        client.data.userId = payload.sub;
-        client.data.role = payload.role ?? 'customer';
-        client.join(`user:${payload.sub}`);
-
-        if (payload.role === 'admin' || payload.role === 'staff') {
-          client.join('admin:inbox');
-        }
-        return;
-      } catch {
-        client.disconnect();
-        return;
+    if (userId) {
+      client.join(`user:${userId}`);
+      if (client.data.role === 'admin' || client.data.role === 'staff') {
+        client.join('admin:inbox');
       }
+      return;
     }
 
     if (guestId) {

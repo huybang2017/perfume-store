@@ -352,7 +352,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
 
     if (isNew) {
       const res = await createProduct(body).unwrap();
-      if (res.success) router.push(`${ROUTES.admin.products}/${res.data.id}`);
+      if (res.success) router.push(`${ROUTES.staff.products}/${res.data.id}`);
     } else {
       await updateProduct({ id: productId!, body }).unwrap();
       variantsTouchedRef.current = false;
@@ -422,7 +422,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
         <ApiErrorAlert />
-        <Button variant="outline" onClick={() => router.push(ROUTES.admin.products)}>
+        <Button variant="outline" onClick={() => router.push(ROUTES.staff.products)}>
           {vi.common.back}
         </Button>
       </div>
@@ -435,7 +435,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
         <h1 className="text-2xl font-bold text-slate-900">
           {isNew ? vi.admin.newProduct : vi.admin.editProduct}
         </h1>
-        <Button variant="outline" onClick={() => router.push(ROUTES.admin.products)}>
+        <Button variant="outline" onClick={() => router.push(ROUTES.staff.products)}>
           {vi.common.back}
         </Button>
       </div>

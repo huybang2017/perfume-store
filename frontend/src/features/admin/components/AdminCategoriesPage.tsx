@@ -23,11 +23,13 @@ import {
 } from '@/store/api/categoryApi';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { vi } from '@/lib/i18n';
+import { useAuth } from '@/hooks/useAuth';
 import type { Category } from '@/types/api';
 
 export function AdminCategoriesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isSystemAdmin } = useAuth();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const limit = Number(searchParams.get('limit')) || 10;
   const search = searchParams.get('search') ?? '';
@@ -189,9 +191,11 @@ export function AdminCategoriesPage() {
                 <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
                   {vi.admin.edit}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setDeleteId(r.id)}>
-                  {vi.admin.delete}
-                </Button>
+                {isSystemAdmin && (
+                  <Button size="sm" variant="ghost" onClick={() => setDeleteId(r.id)}>
+                    {vi.admin.delete}
+                  </Button>
+                )}
               </div>
             ),
           },

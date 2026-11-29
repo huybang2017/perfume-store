@@ -28,6 +28,26 @@ export const ROUTES = {
     mission: '/ve-chung-toi/su-menh',
     coreValues: '/ve-chung-toi/gia-tri-cot-loi',
   },
+  staff: {
+    root: '/staff',
+    dashboard: '/staff/dashboard',
+    products: '/staff/products',
+    categories: '/staff/categories',
+    brands: '/staff/brands',
+    inventory: '/staff/inventory',
+    orders: '/staff/orders',
+    invoices: '/staff/invoices',
+    payments: '/staff/payments',
+    customers: '/staff/customers',
+    vouchers: '/staff/vouchers',
+    chat: '/staff/chat',
+    reviews: '/staff/reviews',
+    variants: '/staff/variants',
+  },
+  /**
+   * Chỉ `dashboard`, `users`, `settings` là trang của khu quản trị. Các mục còn
+   * lại là URL cũ, middleware chuyển sang `ROUTES.staff.*`.
+   */
   admin: {
     root: '/admin',
     dashboard: '/admin/dashboard',

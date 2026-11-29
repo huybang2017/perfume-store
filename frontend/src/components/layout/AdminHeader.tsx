@@ -12,12 +12,16 @@ import { useAuth } from '@/hooks/useAuth';
 import { logout } from '@/store/slices/authSlice';
 import { ROUTES } from '@/constants/routes';
 import { vi } from '@/lib/i18n';
+import { viUsers } from '@/lib/i18n/vi.users';
+import { Badge } from '@/components/ui/badge';
+import type { DashboardArea } from '@/lib/role-routes';
 
 interface AdminHeaderProps {
+  area: DashboardArea;
   onMenuClick?: () => void;
 }
 
-export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
+export function AdminHeader({ area, onMenuClick }: AdminHeaderProps) {
   const router = useRouter();
   const dispatch = useDispatch();
   const { user } = useAuth();
@@ -46,6 +50,9 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
         >
           <Menu className="h-5 w-5" />
         </Button>
+        <Badge variant={area === 'admin' ? 'default' : 'info'}>
+          {viUsers.areas[area]}
+        </Badge>
         <div className="relative hidden max-w-md flex-1 sm:block">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input placeholder={vi.admin.searchPlaceholder} className="pl-9" />
@@ -81,6 +88,11 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
                 <div className="border-b border-slate-200 px-3 py-2">
                   <p className="text-sm font-medium text-slate-900">{user?.fullName}</p>
                   <p className="text-xs text-slate-600">{user?.email}</p>
+                  {user && (
+                    <p className="text-xs text-slate-500">
+                      {viUsers.roles[user.role]}
+                    </p>
+                  )}
                 </div>
                 <DropdownMenu.Item
                   className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 outline-none hover:bg-slate-50 hover:text-red-600 focus:bg-slate-50"

@@ -262,7 +262,7 @@ export default function AdminVariantsPage() {
             header: vi.admin.products,
             render: (r) => (
               <Link
-                href={`${ROUTES.admin.products}/${r.productId}`}
+                href={`${ROUTES.staff.products}/${r.productId}`}
                 className="font-medium text-blue-600 hover:underline"
               >
                 {r.name}
@@ -330,7 +330,7 @@ export default function AdminVariantsPage() {
             key: 'id',
             header: vi.common.actions,
             render: (r) => (
-              <Link href={`${ROUTES.admin.products}/${r.productId}`}>
+              <Link href={`${ROUTES.staff.products}/${r.productId}`}>
                 <Button size="sm" variant="outline">
                   {vi.admin.edit}
                 </Button>

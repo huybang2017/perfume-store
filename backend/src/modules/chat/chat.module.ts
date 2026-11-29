@@ -5,6 +5,7 @@ import { ChatController } from './controllers/chat.controller';
 import { ChatGateway } from './gateways/chat.gateway';
 import { ChatRepository } from './repositories/chat.repository';
 import { ChatService } from './services/chat.service';
+import { UserRepository } from '../users/repositories/user.repository';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { ChatService } from './services/chat.service';
     }),
   ],
   controllers: [ChatController],
-  providers: [ChatService, ChatRepository, ChatGateway],
-  exports: [ChatService],
+  providers: [ChatService, ChatRepository, ChatGateway, UserRepository],
+  exports: [ChatService, ChatGateway],
 })
 export class ChatModule {}

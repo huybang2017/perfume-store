@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-
-const ADMIN_ROLES = ['admin', 'staff'];
+import {
+  areaOf,
+  canAccessPath,
+  homeForRole,
+  toStaffPath,
+} from '@/lib/role-routes';
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -10,22 +14,26 @@ export function middleware(request: NextRequest) {
 
   if (pathname.startsWith('/auth')) {
     if (token) {
-      const dest = ADMIN_ROLES.includes(role ?? '')
-        ? '/admin/dashboard'
-        : '/';
-      return NextResponse.redirect(new URL(dest, request.url));
+      return NextResponse.redirect(new URL(homeForRole(role), request.url));
     }
     return NextResponse.next();
   }
 
-  if (pathname.startsWith('/admin')) {
+  if (areaOf(pathname)) {
     if (!token) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
-    if (!ADMIN_ROLES.includes(role ?? '')) {
-      return NextResponse.redirect(new URL('/', request.url));
+    if (!canAccessPath(pathname, role)) {
+      return NextResponse.redirect(new URL(homeForRole(role), request.url));
+    }
+    // URL cũ của trang bán hàng: /admin/orders → /staff/orders.
+    const staffPath = toStaffPath(pathname);
+    if (staffPath) {
+      const url = request.nextUrl.clone();
+      url.pathname = staffPath;
+      return NextResponse.redirect(url);
     }
     return NextResponse.next();
   }
@@ -47,6 +55,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     '/admin/:path*',
+    '/staff/:path*',
     '/auth/:path*',
     '/cart',
     '/checkout',

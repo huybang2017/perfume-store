@@ -24,11 +24,16 @@ import {
 } from '@/store/api/userApi';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { vi } from '@/lib/i18n';
+import { viUsers } from '@/lib/i18n/vi.users';
+import { useAuth } from '@/hooks/useAuth';
+import { ApiErrorAlert } from '@/components/common/ApiErrorAlert';
+import { apiErrorMessage } from '@/lib/api-error';
 import type { User } from '@/types/api';
 
 export function AdminCustomersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isSystemAdmin } = useAuth();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const limit = Number(searchParams.get('limit')) || 10;
   const search = searchParams.get('search') ?? '';
@@ -36,6 +41,7 @@ export function AdminCustomersPage() {
 
   const [searchInput, setSearchInput] = useState(search);
   const [showForm, setShowForm] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [editUser, setEditUser] = useState<User | null>(null);
   const [form, setForm] = useState({
     email: '',
@@ -84,25 +90,30 @@ export function AdminCustomersPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editUser) {
-      await updateUser({
-        id: editUser.id,
-        body: {
+    setSaveError('');
+    try {
+      if (editUser) {
+        await updateUser({
+          id: editUser.id,
+          body: {
+            fullName: form.fullName.trim(),
+            phone: form.phone.trim(),
+          },
+        }).unwrap();
+      } else {
+        if (!form.email || !form.password || !form.fullName) return;
+        await createUser({
+          email: form.email.trim(),
+          password: form.password,
           fullName: form.fullName.trim(),
           phone: form.phone.trim() || undefined,
-        },
-      });
-    } else {
-      if (!form.email || !form.password || !form.fullName) return;
-      await createUser({
-        email: form.email.trim(),
-        password: form.password,
-        fullName: form.fullName.trim(),
-        phone: form.phone.trim() || undefined,
-        role: 'customer',
-      });
+          role: 'customer',
+        }).unwrap();
+      }
+      resetForm();
+    } catch (error) {
+      setSaveError(apiErrorMessage(error, viUsers.result.error));
     }
-    resetForm();
   };
 
   return (
@@ -111,12 +122,20 @@ export function AdminCustomersPage() {
         title={vi.admin.customers}
         description={vi.admin.customersDesc}
         action={
-          <Button onClick={() => { resetForm(); setShowForm(true); }}>
-            <Plus className="mr-2 h-4 w-4" />
-            {vi.admin.addNew}
-          </Button>
+          isSystemAdmin && (
+            <Button onClick={() => { resetForm(); setShowForm(true); }}>
+              <Plus className="mr-2 h-4 w-4" />
+              {vi.admin.addNew}
+            </Button>
+          )
         }
       />
+
+      {!isSystemAdmin && (
+        <p className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          {viUsers.customers.readOnly}
+        </p>
+      )}
 
       <AdminStatsRow
         isLoading={statsLoading}
@@ -154,6 +173,8 @@ export function AdminCustomersPage() {
           </AdminFilterField>
         }
       />
+
+      {saveError && <ApiErrorAlert className="mb-4" message={saveError} />}
 
       {showForm && (
         <Card className="mb-6">
@@ -223,10 +244,10 @@ export function AdminCustomersPage() {
               </Badge>
             ),
           },
-          {
+          ...(isSystemAdmin ? [{
             key: 'id',
             header: vi.common.actions,
-            render: (r) => (
+            render: (r: User) => (
               <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                 <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
                   {vi.admin.edit}
@@ -245,7 +266,7 @@ export function AdminCustomersPage() {
                 </Button>
               </div>
             ),
-          },
+          }] : []),
         ]}
       />
 
