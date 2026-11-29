@@ -92,6 +92,7 @@ export const baseApi = createApi({
     'Dashboard',
     'Cart',
     'Order',
+    'Invoice',
     'Voucher',
     'Settings',
     'Notification',

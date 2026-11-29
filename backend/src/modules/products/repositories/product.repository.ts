@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, like, or, sql } from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import {
   products,
@@ -9,6 +9,7 @@ import {
 import { productVariants } from '../../../database/schema/product-variants';
 import { orderItems, orders } from '../../../database/schema/orders';
 import { ProductQueryDto, ProductSortOption } from '../dto/product-query.dto';
+import type { DbExecutor } from '../../../database';
 
 export interface ResolvedProductQuery extends ProductQueryDto {
   categoryId?: string;
@@ -53,28 +54,35 @@ export class ProductRepository extends BaseRepository {
     await this.db.delete(products).where(eq(products.id, id));
   }
 
-  /** @deprecated Use VariantRepository.decrementStock */
+  /**
+   * Only for legacy order lines without a variant.
+   * Atomic decrement — returns undefined if insufficient stock.
+   */
   async decrementStock(
     id: string,
     quantity: number,
+    db: DbExecutor = this.db,
   ): Promise<Product | undefined> {
-    const product = await this.findById(id);
-    if (!product || product.stock < quantity) return undefined;
-    await this.db
+    const [updated] = await db
       .update(products)
-      .set({ stock: product.stock - quantity })
-      .where(eq(products.id, id));
-    return this.findById(id);
+      .set({ stock: sql`${products.stock} - ${quantity}` })
+      .where(and(eq(products.id, id), gte(products.stock, quantity)))
+      .returning();
+    return updated;
   }
 
-  /** @deprecated Use VariantRepository.restoreStock */
-  async restoreStock(id: string, quantity: number): Promise<void> {
-    const product = await this.findById(id);
-    if (!product) return;
-    await this.db
+  /** Only for legacy order lines without a variant. */
+  async restoreStock(
+    id: string,
+    quantity: number,
+    db: DbExecutor = this.db,
+  ): Promise<Product | undefined> {
+    const [updated] = await db
       .update(products)
-      .set({ stock: product.stock + quantity })
-      .where(eq(products.id, id));
+      .set({ stock: sql`${products.stock} + ${quantity}` })
+      .where(eq(products.id, id))
+      .returning();
+    return updated;
   }
 
   private variantAggSubquery() {

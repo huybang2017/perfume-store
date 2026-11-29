@@ -28,7 +28,9 @@ export class DashboardService {
         revenue: sql<number>`COALESCE(SUM(${orders.total}), 0)`,
       })
       .from(orders)
-      .where(sql`${orders.paymentStatus} = 'paid'`);
+      .where(
+        sql`${orders.paymentStatus} = 'paid' and ${orders.status} <> 'cancelled'`,
+      );
 
     return successResponse({
       totalUsers: Number(userCount?.count ?? 0),
@@ -48,7 +50,7 @@ export class DashboardService {
       .select({
         day: sql<string>`DATE(${orders.createdAt})`,
         orders: sql<number>`count(*)`,
-        revenue: sql<number>`COALESCE(SUM(CASE WHEN ${orders.paymentStatus} = 'paid' THEN ${orders.total} ELSE 0 END), 0)`,
+        revenue: sql<number>`COALESCE(SUM(CASE WHEN ${orders.paymentStatus} = 'paid' AND ${orders.status} <> 'cancelled' THEN ${orders.total} ELSE 0 END), 0)`,
       })
       .from(orders)
       .where(sql`${orders.createdAt} >= ${since}`)
@@ -63,7 +65,9 @@ export class DashboardService {
       })
       .from(orderItems)
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
-      .where(sql`${orders.createdAt} >= ${since}`)
+      .where(
+        sql`${orders.createdAt} >= ${since} and ${orders.status} <> 'cancelled'`,
+      )
       .groupBy(orderItems.productId, orderItems.productName)
       .orderBy(sql`SUM(${orderItems.quantity}) DESC`)
       .limit(5);

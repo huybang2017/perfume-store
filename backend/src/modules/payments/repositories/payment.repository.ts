@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { and, desc, eq, like, sql } from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import {
@@ -70,7 +71,6 @@ export class PaymentRepository extends BaseRepository {
     status: PaymentStatus,
     message?: string,
   ): Promise<PaymentHistory> {
-    const { randomUUID } = await import('crypto');
     const id = randomUUID();
     await this.db.insert(paymentHistory).values({
       id,

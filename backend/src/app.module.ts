@@ -19,6 +19,7 @@ import { BrandsModule } from './modules/brands/brands.module';
 import { InventoriesModule } from './modules/inventories/inventories.module';
 import { CartsModule } from './modules/carts/carts.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { InvoicesModule } from './modules/invoices/invoices.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { VouchersModule } from './modules/vouchers/vouchers.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
@@ -76,6 +77,7 @@ import { EmailModule } from './integrations/email/email.module';
     InventoriesModule,
     CartsModule,
     OrdersModule,
+    InvoicesModule,
     PaymentsModule,
     VouchersModule,
     ReviewsModule,

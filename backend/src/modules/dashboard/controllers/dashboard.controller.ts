@@ -3,13 +3,25 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { UserRole } from '../../../common/constants';
 import { DashboardService } from '../services/dashboard.service';
+import { SalesReportService } from '../services/sales-report.service';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth()
 @Controller('dashboard')
 @Roles(UserRole.ADMIN, UserRole.STAFF)
 export class DashboardController {
-  constructor(private readonly dashboardService: DashboardService) {}
+  constructor(
+    private readonly dashboardService: DashboardService,
+    private readonly salesReportService: SalesReportService,
+  ) {}
+
+  @Get('sales-report')
+  getSalesReport(
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
+  ) {
+    return this.salesReportService.getReport(dateFrom, dateTo);
+  }
 
   @Get('stats')
   getStats() {

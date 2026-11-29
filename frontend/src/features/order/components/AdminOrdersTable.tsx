@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, ShoppingCart } from 'lucide-react';
+import Link from 'next/link';
+import { CheckCircle2, Download, FileText, ShoppingCart } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { OrderStatusBadge } from '@/components/common/StatusBadge';
 import { OrderTimeline } from '@/components/common/OrderTimeline';
@@ -38,6 +39,12 @@ import { formatDate, formatVND, vi } from '@/lib/i18n';
 import { ApiErrorAlert } from '@/components/common/ApiErrorAlert';
 import { orderStatusConfig } from '@/lib/design';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSalesPaths } from '@/features/invoice/useSalesPaths';
+import { useGetInvoiceByOrderQuery } from '@/store/api/invoiceApi';
+import { apiErrorMessage } from '@/lib/api-error-message';
+import { viInvoices } from '@/lib/i18n/vi.invoices';
+import { canCancelOrder, ORDER_TRANSITIONS } from '../order-workflow';
+import { ActionNotice, type Notice } from './ActionNotice';
 
 const STATUSES: OrderStatus[] = [
   'pending',
@@ -72,6 +79,8 @@ export function AdminOrdersTable() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const paths = useSalesPaths();
 
   const push = useCallback(
     (patch: Record<string, string>) => {
@@ -104,11 +113,71 @@ export function AdminOrdersTable() {
   const { data: detailData, isLoading: detailLoading, isError: detailError } = useGetOrderQuery(selectedId!, {
     skip: !selectedId,
   });
-  const [updateStatus] = useUpdateOrderStatusMutation();
-  const [cancelOrder] = useCancelOrderMutation();
+  const [updateStatus, { isLoading: updating }] = useUpdateOrderStatusMutation();
+  const [cancelOrder, { isLoading: cancelling }] = useCancelOrderMutation();
+  const { data: invoiceData } = useGetInvoiceByOrderQuery(selectedId!, {
+    skip: !selectedId,
+  });
+  const busy = updating || cancelling;
+
+  // A message about one order must not follow the user to another one.
+  const openOrder = (id: string | null) => {
+    setNotice(null);
+    setSelectedId(id);
+  };
+
+  /** Runs a mutation and always tells the user how it ended */
+  const runAction = async (action: () => Promise<unknown>, success: string) => {
+    setNotice(null);
+    try {
+      await action();
+      setNotice({ type: 'success', message: success });
+    } catch (error) {
+      setNotice({
+        type: 'error',
+        message: apiErrorMessage(error) ?? viInvoices.orders.actionFailed,
+      });
+    }
+  };
+
+  /** Cancelling has its own endpoint (it returns stock) and asks first */
+  const changeStatus = (id: string, next: OrderStatus) => {
+    if (next === 'cancelled') {
+      setCancelId(id);
+      return;
+    }
+    void runAction(
+      () => updateStatus({ id, status: next }).unwrap(),
+      next === 'confirmed'
+        ? viInvoices.orders.approved
+        : viInvoices.orders.updated,
+    );
+  };
+
+  const runBulk = async (action: 'confirm' | 'cancel') => {
+    const ids = [...selected];
+    setSelected(new Set());
+    setNotice(null);
+    try {
+      const res = await bulkOrders({ ids, action }).unwrap();
+      const failed = res.data?.failed ?? [];
+      setNotice({
+        type: failed.length ? 'error' : 'success',
+        message: res.message,
+        details: failed.map((f) => `${f.orderNumber ?? f.id}: ${f.reason}`),
+      });
+    } catch (error) {
+      setNotice({
+        type: 'error',
+        message: apiErrorMessage(error) ?? viInvoices.orders.actionFailed,
+      });
+    }
+  };
 
   const orders = Array.isArray(data?.data) ? data.data : [];
-  const order = detailData?.data;
+  // currentData: never show the previously opened order while loading another
+  const order = detailData?.data?.id === selectedId ? detailData?.data : undefined;
+  const invoice = invoiceData?.data?.orderId === selectedId ? invoiceData?.data : null;
   const meta = data?.meta;
   const filterCount = [status, paymentStatus, paymentMethod, dateFrom, dateTo].filter(Boolean).length;
 
@@ -142,7 +211,18 @@ export function AdminOrdersTable() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={vi.admin.orders} description={vi.admin.ordersDesc} />
+      <PageHeader
+        title={vi.admin.orders}
+        description={vi.admin.ordersDesc}
+        action={
+          <Button asChild variant="outline">
+            <Link href={paths.invoices}>
+              <FileText className="h-4 w-4" />
+              {viInvoices.orders.invoiceList}
+            </Link>
+          </Button>
+        }
+      />
 
       <AdminStatsRow
         isLoading={statsLoading}
@@ -252,26 +332,13 @@ export function AdminOrdersTable() {
           selectedIds={selected}
           onSelectAll={toggleAll}
           onSelectRow={toggleRow}
-          onRowClick={(row) => setSelectedId(row.id)}
+          onRowClick={(row) => openOrder(row.id)}
           bulkBar={
             <>
-              <Button
-                size="sm"
-                onClick={() => {
-                  bulkOrders({ ids: [...selected], action: 'confirm' });
-                  setSelected(new Set());
-                }}
-              >
-                {vi.admin.bulkConfirm}
+              <Button size="sm" onClick={() => runBulk('confirm')}>
+                {viInvoices.orders.bulkApprove}
               </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => {
-                  bulkOrders({ ids: [...selected], action: 'cancel' });
-                  setSelected(new Set());
-                }}
-              >
+              <Button size="sm" variant="danger" onClick={() => runBulk('cancel')}>
                 {vi.admin.bulkCancel}
               </Button>
             </>
@@ -315,10 +382,15 @@ export function AdminOrdersTable() {
               header: vi.common.actions,
               render: (r) => (
                 <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
-                  <Button variant="outline" size="sm" onClick={() => setSelectedId(r.id)}>
+                  <Button variant="outline" size="sm" onClick={() => openOrder(r.id)}>
                     {vi.admin.viewDetail}
                   </Button>
-                  {r.status !== 'cancelled' && (
+                  {r.status === 'pending' && (
+                    <Button size="sm" className="whitespace-nowrap" disabled={busy} onClick={() => changeStatus(r.id, 'confirmed')}>
+                      {viInvoices.orders.approve}
+                    </Button>
+                  )}
+                  {canCancelOrder(r.status) && (
                     <Button variant="ghost" size="sm" onClick={() => setCancelId(r.id)}>
                       {vi.common.cancel}
                     </Button>
@@ -340,7 +412,14 @@ export function AdminOrdersTable() {
         isLoading={isFetching}
       />
 
-      <Sheet open={!!selectedId} onOpenChange={(open) => !open && setSelectedId(null)}>
+      {/* Fixed, so the result is visible however far the list is scrolled */}
+      {notice && !selectedId && (
+        <div className="fixed bottom-4 right-4 z-40 max-h-[60vh] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-xl shadow-lg">
+          <ActionNotice notice={notice} onDismiss={() => setNotice(null)} />
+        </div>
+      )}
+
+      <Sheet open={!!selectedId} onOpenChange={(open) => !open && openOrder(null)}>
         <SheetContent className="overflow-y-auto sm:max-w-lg">
           <SheetHeader>
             <SheetTitle>
@@ -348,7 +427,7 @@ export function AdminOrdersTable() {
             </SheetTitle>
           </SheetHeader>
           <SheetBody>
-            {detailLoading ? (
+            {detailLoading || (!order && !detailError) ? (
               <div className="space-y-4">
                 <Skeleton className="h-6 w-32" />
                 <Skeleton className="h-40 w-full" />
@@ -357,6 +436,9 @@ export function AdminOrdersTable() {
               <ApiErrorAlert />
             ) : order ? (
               <div className="space-y-6">
+                {notice && (
+                  <ActionNotice notice={notice} onDismiss={() => setNotice(null)} />
+                )}
                 <div>
                   <p className="mb-2 text-sm font-medium text-slate-600">{vi.admin.customerInfo}</p>
                   <div className="rounded-xl bg-slate-50 p-4 text-sm">
@@ -379,12 +461,12 @@ export function AdminOrdersTable() {
                   <p className="mb-2 text-sm font-medium text-slate-600">{vi.common.status}</p>
                   <Select
                     value={order.status}
-                    disabled={order.status === 'cancelled'}
+                    disabled={busy || ORDER_TRANSITIONS[order.status].length === 0}
                     onChange={(e) =>
-                      updateStatus({ id: order.id, status: e.target.value as OrderStatus })
+                      changeStatus(order.id, e.target.value as OrderStatus)
                     }
                   >
-                    {STATUSES.map((s) => (
+                    {[order.status, ...ORDER_TRANSITIONS[order.status]].map((s) => (
                       <option key={s} value={s}>
                         {orderStatusConfig[s].label}
                       </option>
@@ -436,11 +518,36 @@ export function AdminOrdersTable() {
               </div>
             ) : null}
           </SheetBody>
-          {order && order.status !== 'cancelled' && (
-            <SheetFooter>
-              <Button variant="danger" className="w-full" onClick={() => setCancelId(order.id)}>
-                {vi.admin.cancelOrder}
-              </Button>
+          {order && (invoice || canCancelOrder(order.status)) && (
+            <SheetFooter className="space-y-2">
+              {order.status === 'pending' && (
+                <Button
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => changeStatus(order.id, 'confirmed')}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {viInvoices.orders.approve}
+                </Button>
+              )}
+              {invoice && (
+                <Button asChild variant="outline" className="w-full">
+                  <Link href={paths.invoice(invoice.id)}>
+                    <FileText className="h-4 w-4" />
+                    {viInvoices.orders.viewInvoice} {invoice.invoiceNumber}
+                  </Link>
+                </Button>
+              )}
+              {canCancelOrder(order.status) && (
+                <Button
+                  variant="danger"
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => setCancelId(order.id)}
+                >
+                  {vi.admin.cancelOrder}
+                </Button>
+              )}
             </SheetFooter>
           )}
         </SheetContent>
@@ -450,12 +557,21 @@ export function AdminOrdersTable() {
         open={!!cancelId}
         onOpenChange={(o) => !o && setCancelId(null)}
         title={vi.admin.cancelOrder}
-        description={vi.order.cancelConfirm}
+        description={viInvoices.orders.cancelConfirm}
         confirmLabel={vi.order.confirmCancel}
+        loading={cancelling}
         onConfirm={async () => {
-          if (cancelId) await cancelOrder(cancelId);
+          if (cancelId) {
+            await runAction(
+              () =>
+                cancelOrder({
+                  id: cancelId,
+                  reason: viInvoices.orders.staffCancelReason,
+                }).unwrap(),
+              viInvoices.orders.cancelled,
+            );
+          }
           setCancelId(null);
-          setSelectedId(null);
         }}
       />
     </div>

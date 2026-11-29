@@ -136,8 +136,12 @@ export class PaymentController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Post(':id/confirm-bank')
-  confirmBank(@Param('id') id: string, @Body() body?: { note?: string }) {
-    return this.paymentService.confirmBankTransfer(id, body?.note);
+  confirmBank(
+    @Param('id') id: string,
+    @CurrentUser('id') staffId: string,
+    @Body() body?: { note?: string },
+  ) {
+    return this.paymentService.confirmBankTransfer(id, staffId, body?.note);
   }
 
   @ApiBearerAuth()

@@ -47,13 +47,17 @@ export const orderApi = baseApi.injectEndpoints({
       void
     >({
       query: () => '/orders/stats',
+      providesTags: ['Order'],
     }),
     bulkOrders: builder.mutation<
-      ApiResponse<null>,
+      ApiResponse<{
+        succeeded: number;
+        failed: { id: string; orderNumber?: string; reason: string }[];
+      }>,
       { ids: string[]; action: 'confirm' | 'cancel' }
     >({
       query: (body) => ({ url: '/orders/bulk', method: 'PATCH', body }),
-      invalidatesTags: ['Order'],
+      invalidatesTags: ['Order', 'Invoice', 'Dashboard'],
     }),
     getOrders: builder.query<ApiResponse<Order[]>, MyOrdersParams>({
       query: (params) => ({ url: '/orders', params }),
@@ -84,7 +88,7 @@ export const orderApi = baseApi.injectEndpoints({
         method: 'PATCH',
         body: { status },
       }),
-      invalidatesTags: ['Order'],
+      invalidatesTags: ['Order', 'Invoice', 'Dashboard'],
     }),
     cancelOrder: builder.mutation<
       ApiResponse<Order>,
@@ -102,14 +106,7 @@ export const orderApi = baseApi.injectEndpoints({
           body,
         };
       },
-      invalidatesTags: (_r, _e, arg) => {
-        const id = typeof arg === 'string' ? arg : arg.id;
-        return [
-          { type: 'Order', id },
-          { type: 'Order', id: 'MY_LIST' },
-          { type: 'Order', id: 'STATS' },
-        ];
-      },
+      invalidatesTags: ['Order', 'Invoice', 'Dashboard'],
     }),
     reorder: builder.mutation<ApiResponse<ReorderResult>, string>({
       query: (id) => ({ url: `/orders/${id}/reorder`, method: 'POST' }),
