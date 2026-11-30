@@ -80,8 +80,8 @@ export const viInvoices = {
     sellerSignature: 'Người bán hàng',
     signatureHint: '(Ký, ghi rõ họ tên)',
     thanks: 'Cảm ơn quý khách đã mua hàng!',
-    shopAddress: 'Hà Nội, Việt Nam',
-    shopContact: 'Điện thoại: 1900 1234 · Email: hello@SunnyPerfume.vn',
+    shopAddress: '1 Đường Mẫu, Quận Cầu Giấy, Hà Nội',
+    shopContact: 'Điện thoại: 0900000000 · Email: hotro@perfume.test',
   },
   paymentMethods: {
     cod: 'Thanh toán khi nhận hàng (COD)',

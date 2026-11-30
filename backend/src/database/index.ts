@@ -11,5 +11,10 @@ export type DbExecutor =
 
 export function createDrizzleClient(databaseUrl: string): DrizzleDB {
   const pool = new Pool({ connectionString: databaseUrl });
+  // Không có trình xử lý này, Node dừng cả tiến trình khi PostgreSQL ngắt một
+  // kết nối đang rảnh (khởi động lại CSDL, mất mạng). Pool tự mở kết nối mới.
+  pool.on('error', (error) => {
+    console.error(`PostgreSQL connection lost: ${error.message}`);
+  });
   return drizzle(pool, { schema });
 }

@@ -35,13 +35,13 @@ export class VoucherService {
 
   async findOne(id: string) {
     const voucher = await this.voucherRepository.findById(id);
-    if (!voucher) throw new BusinessException('Voucher not found', 404);
+    if (!voucher) throw new BusinessException('Không tìm thấy mã giảm giá', 404);
     return successResponse(VoucherMapper.toResponse(voucher));
   }
 
   async create(dto: CreateVoucherDto) {
     const existing = await this.voucherRepository.findByCode(dto.code);
-    if (existing) throw new BusinessException('Voucher code already exists');
+    if (existing) throw new BusinessException('Mã giảm giá đã tồn tại');
 
     const voucher = await this.voucherRepository.create({
       id: randomUUID(),
@@ -74,7 +74,7 @@ export class VoucherService {
       payload.maxDiscount = String(dto.maxDiscount);
 
     const voucher = await this.voucherRepository.update(id, payload);
-    if (!voucher) throw new BusinessException('Voucher not found', 404);
+    if (!voucher) throw new BusinessException('Không tìm thấy mã giảm giá', 404);
     return successResponse(
       VoucherMapper.toResponse(voucher),
       'Voucher updated',
@@ -83,14 +83,14 @@ export class VoucherService {
 
   async remove(id: string) {
     const voucher = await this.voucherRepository.findById(id);
-    if (!voucher) throw new BusinessException('Voucher not found', 404);
+    if (!voucher) throw new BusinessException('Không tìm thấy mã giảm giá', 404);
     await this.voucherRepository.delete(id);
     return successResponse(null, 'Voucher deleted');
   }
 
   async validate(dto: ValidateVoucherDto) {
     const voucher = await this.voucherRepository.findByCode(dto.code);
-    if (!voucher) throw new BusinessException('Invalid voucher code', 404);
+    if (!voucher) throw new BusinessException('Mã giảm giá không hợp lệ', 404);
 
     VoucherValidator.assertUsable(voucher, dto.orderAmount);
     const discount = VoucherValidator.calculateDiscount(
@@ -114,7 +114,7 @@ export class VoucherService {
     if (!code) return { discount: 0 };
 
     const voucher = await this.voucherRepository.findByCode(code);
-    if (!voucher) throw new BusinessException('Invalid voucher code');
+    if (!voucher) throw new BusinessException('Mã giảm giá không hợp lệ');
 
     VoucherValidator.assertUsable(voucher, subtotal);
     const discount = VoucherValidator.calculateDiscount(voucher, subtotal);

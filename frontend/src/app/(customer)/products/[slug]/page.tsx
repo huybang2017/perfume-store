@@ -66,7 +66,7 @@ export default function ProductDetailPage() {
     !selectedVariant.isActive;
   const addHint =
     hasOptions && !selectedVariant
-      ? `${vi.product.selectColor} · ${vi.product.selectSize}`
+      ? `${vi.product.selectOption}: ${product.options!.map((o) => o.name).join(', ')}`
       : undefined;
 
   return (

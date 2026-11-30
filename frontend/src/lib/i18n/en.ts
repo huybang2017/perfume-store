@@ -37,9 +37,9 @@ export const en = {
     notifications: 'Notifications',
   },
   brand: {
-    name: "Sunny\'s Perfume",
+    name: "Perfume Store",
     tagline: 'Wear Your Signature',
-    copyright: 'Copyright © Sunny\'s Perfume',
+    copyright: 'Copyright © Perfume Store',
   },
   footer: {
     shop: 'Shop',
@@ -47,13 +47,13 @@ export const en = {
     about: 'About us',
     contact: 'Contact',
     allProducts: 'All products',
-    email: 'hello@SunnyPerfume.vn',
-    phone: '1900 1234',
+    email: 'hotro@perfume.test',
+    phone: '0900000000',
     address: 'Hanoi, Vietnam',
     crafted: 'Crafted with care for a better shopping experience',
   },
   company: {
-    sectionTitle: "About Sunny\'s Perfume",
+    sectionTitle: "About Perfume Store",
     nav: {
       ourStory: 'Our story',
       vision: 'Vision',
@@ -64,16 +64,16 @@ export const en = {
       title: 'Our story',
       subtitle: 'From a passion for fragrance to a brand people trust',
       paragraphs: [
-        'Sunny\'s Perfume began with a simple belief: premium perfume should be accessible to everyone. The name "Sunny" stands for brightness, positivity, and confidence — much like how a scent can help you feel more confident and express your personality every day.',
-        'We don\'t sell on e-commerce platforms like Shopee, because platform fees can run up to 25% of revenue — a cost that usually gets passed straight into the price tag. Instead, Sunny\'s Perfume sources authentic perfumes directly from people who no longer need them and connects them with people who do, based on a "willing buyer, willing seller" principle. That keeps prices fair while you can still trust the quality and origin of every bottle.',
-        'Today Sunny\'s Perfume is a destination for anyone who loves perfume and wants to find a scent that\'s truly their own. Our scale has changed; our founding spirit has not: listen carefully, sweat the details, and put your satisfaction first.',
+        'Perfume Store began with a simple belief: premium perfume should be accessible to everyone. The right scent can help you feel more confident and express your personality every day.',
+        'We don\'t sell on e-commerce platforms like Shopee, because platform fees can run up to 25% of revenue — a cost that usually gets passed straight into the price tag. Instead, Perfume Store sources authentic perfumes directly from people who no longer need them and connects them with people who do, based on a "willing buyer, willing seller" principle. That keeps prices fair while you can still trust the quality and origin of every bottle.',
+        'Today Perfume Store is a destination for anyone who loves perfume and wants to find a scent that\'s truly their own. Our scale has changed; our founding spirit has not: listen carefully, sweat the details, and put your satisfaction first.',
       ],
       quote: '"Sharing the scent\'s stories" — every fragrance carries a story worth telling.',
-      quoteAuthor: 'The Sunny\'s Perfume founding team',
+      quoteAuthor: 'The Perfume Store founding team',
       milestonesTitle: 'Milestones',
       milestones: [
         { year: '2020', label: 'Started as a small group sharing and trading authentic perfumes' },
-        { year: '2022', label: 'Launched SunnyPerfume.vn, expanding the resale model' },
+        { year: '2022', label: 'Launched perfume.test, expanding the resale model' },
         { year: '2024', label: 'Built a trusted customer network across Vietnam' },
         { year: '2026', label: 'Serving thousands of perfume lovers nationwide' },
       ],
@@ -83,8 +83,8 @@ export const en = {
       subtitle: 'Toward a world where premium perfume is for everyone',
       lead: 'To become a trusted perfume brand that helps people express their individuality, confidence, and emotions through unique scents.',
       paragraphs: [
-        'We imagine a world where everyone can access premium fragrances, without trading off quality for price. Every product on Sunny\'s Perfume reflects our commitment to authenticity, clear sourcing, and a transparent shopping experience.',
-        'Long term, we want Sunny\'s Perfume to be where people find a scent that truly reflects who they are — "Wear Your Signature" — and share the stories behind every bottle.',
+        'We imagine a world where everyone can access premium fragrances, without trading off quality for price. Every product on Perfume Store reflects our commitment to authenticity, clear sourcing, and a transparent shopping experience.',
+        'Long term, we want Perfume Store to be where people find a scent that truly reflects who they are — "Wear Your Signature" — and share the stories behind every bottle.',
       ],
       pillars: [
         {
@@ -106,7 +106,7 @@ export const en = {
       subtitle: 'What we do every day for you',
       lead: 'Provide affordable, authentic perfumes that bring confidence and satisfaction to our customers.',
       paragraphs: [
-        'The name "Sunny\'s Perfume" represents positivity, confidence, and self-expression. "Sunny" symbolizes brightness and happiness, reflecting how perfume can help people feel more confident and express their personality.',
+        'Perfume Store helps people find a scent that makes them feel confident and express their personality.',
       ],
       commitments: [
         {
@@ -133,7 +133,7 @@ export const en = {
     },
     coreValues: {
       title: 'Core values',
-      subtitle: 'The principles behind every decision at Sunny\'s Perfume',
+      subtitle: 'The principles behind every decision at Perfume Store',
       items: [
         {
           title: 'Authenticity',
@@ -167,10 +167,10 @@ export const en = {
     welcomeBack: 'Welcome back',
     signInSubtitle: 'Sign in to continue shopping.',
     createAccount: 'Create account',
-    registerSubtitle: 'Join Sunny\'s Perfume and start shopping today.',
-    heroTitle: 'Premium fashion, delivered with care.',
+    registerSubtitle: 'Join Perfume Store and start shopping today.',
+    heroTitle: 'Authentic fragrance, delivered with care.',
     heroSubtitle:
-      'Thousands of customers trust Sunny\'s Perfume for quality products and a seamless shopping experience.',
+      'Thousands of customers trust Perfume Store for quality products and a seamless shopping experience.',
     email: 'Email',
     password: 'Password',
     confirmPassword: 'Confirm password',
@@ -192,7 +192,7 @@ export const en = {
     badge: 'New season collection',
     heroTitle: 'Style that speaks for you',
     heroSubtitle:
-      'Discover premium fashion — comfortable, confident, and perfect for every day.',
+      'Discover authentic perfumes and 5ml decants for every day.',
     shopCollection: 'Shop the collection',
     featured: 'Featured products',
     featuredDesc: 'Handpicked selections from our team',
@@ -207,7 +207,7 @@ export const en = {
   },
   shop: {
     title: 'Shop',
-    subtitle: 'Explore our full fashion collection',
+    subtitle: 'Explore our full perfume collection',
     search: 'Search',
     searchPlaceholder: 'Search products, SKU...',
     filters: 'Filters',
@@ -258,6 +258,7 @@ export const en = {
     outOfStock: 'Out of stock',
     unitsAvailable: 'units available',
     unitsInStock: '{count} in stock',
+    optionColumn: 'Options',
     selectColor: 'Please select a color',
     selectSize: 'Please select a size',
     selectOption: 'Please select',
@@ -473,10 +474,11 @@ export const en = {
     checkingAccess: 'Checking access...',
     searchPlaceholder: 'Search products, orders...',
     totalUsers: 'Total users',
+    dashboardDesc: 'Store overview.',
     totalProducts: 'Total products',
     totalOrders: 'Total orders',
-    revenue: 'Revenue',
-    revenueTrend: 'Cumulative revenue',
+    revenue: 'Collected',
+    revenueTrend: 'All-time paid orders',
     revenueChart: 'Revenue chart — connect data source',
     quickActions: 'Quick actions',
     manageProducts: 'Manage products',
@@ -568,7 +570,7 @@ export const en = {
     reviews: 'Reviews',
     reviewsDesc: 'Moderate, approve, and manage product reviews.',
     variants: 'Variants',
-    variantsDesc: 'Manage color, size, SKU, price, and stock for variants.',
+    variantsDesc: 'Manage variant options (volume), SKU, price, and stock.',
     addNew: 'Add new',
     edit: 'Edit',
     delete: 'Delete',

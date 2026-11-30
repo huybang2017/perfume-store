@@ -13,12 +13,12 @@ const TIMELINE_STEPS: Order['status'][] = [
 ];
 
 const TIMELINE_NOTES: Record<string, string> = {
-  pending: 'Order placed',
-  confirmed: 'Order confirmed',
-  processing: 'Order is being packed',
-  shipped: 'Order handed to carrier',
-  delivered: 'Delivered successfully',
-  cancelled: 'Order cancelled',
+  pending: 'Đơn hàng đã được tạo',
+  confirmed: 'Đơn hàng đã được duyệt',
+  processing: 'Đơn hàng đang được đóng gói',
+  shipped: 'Đã bàn giao cho đơn vị vận chuyển',
+  delivered: 'Giao hàng thành công',
+  cancelled: 'Đơn hàng đã bị hủy',
 };
 
 export class OrderMapper {
@@ -52,29 +52,11 @@ export class OrderMapper {
     }));
   }
 
-  static paymentLabels(order: Order) {
-    const methodKey = (order.paymentMethod ?? 'cod').toLowerCase();
-    const methodMap: Record<string, string> = {
-      cod: 'Cash on delivery',
-      bank_transfer: 'Bank transfer',
-      vnpay: 'VNPay',
-      momo: 'MoMo',
-    };
-    const statusMap: Record<string, string> = {
-      unpaid: 'Unpaid',
-      pending: 'Awaiting confirmation',
-      processing: 'Payment processing',
-      paid: 'Paid',
-      failed: 'Payment failed',
-      cancelled: 'Cancelled',
-      refunded: 'Refunded',
-    };
+  /** Trả về mã (cod, bank_transfer, paid...); nhãn hiển thị do giao diện quyết định. */
+  static paymentCodes(order: Order) {
     return {
-      paymentMethod:
-        methodMap[methodKey] ??
-        order.paymentMethod ??
-        'Cash on delivery',
-      paymentStatus: statusMap[order.paymentStatus] ?? 'Unpaid',
+      paymentMethod: (order.paymentMethod ?? 'cod').toLowerCase(),
+      paymentStatus: order.paymentStatus ?? 'unpaid',
     };
   }
 
@@ -84,7 +66,7 @@ export class OrderMapper {
     statusHistory: OrderStatusHistory[] = [],
     extras?: { itemCount?: number },
   ) {
-    const payments = this.paymentLabels(order);
+    const payments = this.paymentCodes(order);
     return {
       ...order,
       subtotal: Number(order.subtotal),

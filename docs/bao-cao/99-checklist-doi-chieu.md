@@ -1,68 +1,64 @@
 # Checklist đối chiếu với mã nguồn cuối
 
-Báo cáo dựa trên commit `1dc3e07`, cộng với phần **đang làm dở, chưa commit** của hai nhánh `claude/don-hang-hoa-don-8b4fbc` (đơn hàng, kho, hóa đơn, báo cáo) và `claude/user-phan-quyen-79e031` (người dùng, phân quyền), đọc ngày 29/11/2026. Mọi điểm lấy từ phần làm dở đều có thể đổi. Làm hết danh sách này sau khi gộp mã. Tệp này không in.
+Đối chiếu ngày 30/11/2026 trên nhánh `claude/giao-dien-bao-cao-0d12e0`. Tệp này không in. Cột "Cách kiểm": **Chạy** = thử trên ứng dụng đang chạy; **Mã** = đọc mã nguồn; **Test** = kiểm thử tự động.
+
+Ký hiệu: ☑ đã khớp (hoặc đã sửa cho khớp); ☐ còn việc.
 
 ## A. Hóa đơn
 
-| ✓ | Việc kiểm tra | Báo cáo đang ghi | Nơi sửa |
+| ✓ | Việc kiểm tra | Kết quả | Cách kiểm |
 |---|---|---|---|
-| ☐ | **Cột, kiểu, khóa, mặc định** của `invoices` và cấu trúc JSON `items` | Theo `schema/invoices.ts` đang làm dở | 7.5, ERD, `docs/DIAGRAMS.md` |
-| ☐ | Trạng thái, quy tắc đánh số, quan hệ với đơn | `issued`/`void`; `HD` + số của mã đơn; mỗi đơn tối đa một | 6.0, 7 |
-| ☐ | Trang hóa đơn và chức năng **in** đã có chưa (lúc viết mới có API, trang `/staff/invoices` là trang giữ chỗ) | Có xem và in | 6.4, 8 |
-| ☐ | Bản in có lấy thông tin cửa hàng từ `settings` không | Không vẽ dòng D12 → 6.4 | DFD 6.0 |
-| ☐ | Lọc, tìm hóa đơn | Theo ngày lập; số HĐ, mã đơn, tên, điện thoại | 6.6 |
+| ☑ | Cột, kiểu, khóa của `invoices`, JSON `items` | Khớp mục 7; lược đồ đã được so với script SQL ở đợt trước (tên cột, bắt buộc, khóa ngoại; không kiểm tự động kiểu, giá trị mặc định). Đợt này không đổi lược đồ | Mã |
+| ☑ | Trạng thái, đánh số, quan hệ với đơn | `issued`/`void`, `HD` + số của mã đơn, mỗi đơn tối đa một | Chạy, Test |
+| ☑ | Trang hóa đơn và chức năng in | Có. PDF kiểu in vừa một trang A4; chưa thử máy in giấy | Chạy |
+| ☑ | Bản in có lấy `settings` không | Không (đặt trong mã giao diện) nên DFD không vẽ D12 → 6.4 là đúng; ghi ở 8.19, 11.2 | Mã |
+| ☑ | Lọc, tìm hóa đơn | Theo ngày lập; số HĐ, mã đơn, tên, điện thoại | Chạy (ngày), Mã (từ khóa) |
 
 ## B. Phân quyền
 
-| ✓ | Việc kiểm tra | Báo cáo đang ghi | Nơi sửa |
+| ✓ | Việc kiểm tra | Kết quả | Cách kiểm |
 |---|---|---|---|
-| ☐ | `admin` vào được khu bán hàng | Được | 1.2, 4 |
-| ☐ | Xóa sản phẩm | `staff` và `admin` | 2.2 |
-| ☐ | Thương hiệu, danh mục | Thêm/xóa thương hiệu, xóa danh mục: chỉ `admin`; còn lại cả `staff` | 2.2 |
-| ☐ | Khuyến mãi. Đề A4 không yêu cầu; nhóm xác nhận đây là chủ ý | Thêm, sửa, xóa: chỉ `admin`; `staff` xem | 2.3 |
-| ☐ | `staff` xem người dùng | Chỉ khách hàng | 1.3 |
-| ☐ | Quản lý người dùng | Xóa hẳn nếu không có đơn, đánh giá, tin nhắn; nếu có thì khóa; không tự khóa, xóa, đổi vai trò; còn ít nhất một `admin` | 1.3 |
-| ☐ | Quyền của `notifications`, `settings`, `uploads`, `dashboard`, `invoices`; còn `auth/make-admin` không | Theo mục 1.2 | 1.2, 11 |
-| ☐ | Đường dẫn `/admin`, `/staff` | Theo mục 8.1 | 8, 9.4 |
+| ☑ | `admin` vào khu bán hàng; `staff`, khách không vào được khu quản trị | Đúng | Chạy, Test |
+| ☑ | Xóa sản phẩm `staff` và `admin` | Đúng | Chạy, Mã |
+| ☑ | Thương hiệu, danh mục | Thêm/xóa thương hiệu, xóa danh mục chỉ `admin`; còn lại cả `staff` | Mã |
+| ☑ | Khuyến mãi thêm, sửa, xóa chỉ `admin` | Đúng. **Nhóm xác nhận đây là chủ ý** | Mã |
+| ☑ | `staff` chỉ xem khách hàng; quy tắc xóa, khóa người dùng | Đúng | Chạy, Test |
+| ☑ | `notifications` (tạo: bán hàng), `settings` (`admin`), `uploads`, `dashboard`, `invoices` (bán hàng) | Đúng. `auth/make-admin` **vẫn còn**, cần `ADMIN_SETUP_SECRET`; ghi ở 11.2 | Mã |
+| ☑ | Đường dẫn `/admin`, `/staff` | Đúng | Chạy |
 
 ## C. Đơn hàng, kho, thanh toán
 
-| ✓ | Việc kiểm tra | Báo cáo đang ghi |
-|---|---|---|
-| ☐ | Đặt hàng chỉ kiểm tra kho | Đúng |
-| ☐ | **Thanh toán thành công / xác nhận chuyển khoản tự duyệt đơn.** Yêu cầu gốc là "nhân viên duyệt đơn"; nhóm cần chấp nhận hành vi này hoặc đổi lại | Tự duyệt (DFD 5 → 4.2, `issued_by` để trống) |
-| ☐ | API `payments/demo-confirm` (không yêu cầu vai trò ở mã cũ, chỉ chặn ở production) khi có tự duyệt cho phép khách tự "trả tiền" đơn của mình và làm trừ kho | Không đưa vào báo cáo |
-| ☐ | Chuyển trạng thái | Như sơ đồ 1.7; `delivered`, `cancelled` là cuối; `delivered` đặt `paid` |
-| ☐ | Khách được hủy | `pending`, `confirmed` |
-| ☐ | Hủy đơn đã thanh toán có tự hoàn tiền không | Không; nhân viên thao tác ở 5.3 |
-| ☐ | Lượt dùng khuyến mãi ghi lúc nào, hủy đơn có hoàn lượt không | Ghi khi đặt, không hoàn |
-| ☐ | Giao dịch CSDL | Có cho duyệt, hủy, chuyển trạng thái; chưa có cho đặt hàng |
+| ✓ | Việc kiểm tra | Kết quả | Cách kiểm |
+|---|---|---|---|
+| ☑ | Đặt hàng chỉ kiểm tra kho | Đúng | Chạy, Test |
+| ☐ | **Thanh toán thành công / xác nhận chuyển khoản tự duyệt đơn** | Giữ nguyên hành vi, đã mô tả đúng ở 1.6, 6, 8.12, 8.22, 10, 11.2, `PAYMENT_STAGING.md`. **Nhóm phải hỏi giảng viên**: đề yêu cầu nhân viên bán hàng duyệt đơn | Chạy |
+| ☑ | `payments/demo-confirm` | Chỉ chủ đơn, chỉ VNPay/MoMo chưa cấu hình, tắt ở production. Ở chế độ demo khách vẫn tự "trả tiền" được: ghi ở 10.2, 11.2 | Mã, Chạy |
+| ☑ | Chuyển trạng thái; `delivered`, `cancelled` là cuối; `delivered` đặt `paid` | Đúng (`order-status.ts`) | Mã, Test |
+| ☑ | Khách hủy được `pending`, `confirmed` | Đúng | Mã, Chạy (`pending`) |
+| ☑ | Hủy đơn đã thanh toán không tự hoàn tiền | Đúng | Mã |
+| ☑ | Lượt khuyến mãi ghi khi đặt, không hoàn khi hủy | Đúng | Mã |
+| ☑ | Giao dịch CSDL | Có cho duyệt, hủy, chuyển trạng thái; chưa có cho đặt hàng | Mã |
 
 ## D. Báo cáo, tìm kiếm, lọc
 
-| ✓ | Việc kiểm tra | Báo cáo đang ghi |
-|---|---|---|
-| ☐ | Công thức doanh thu, kỳ theo ngày đặt, giới hạn 5 năm, mốc 92 ngày | Mục 6.7 |
-| ☐ | Giao diện có chọn nhanh **theo tháng, theo năm** không (API lúc viết chỉ nhận khoảng ngày) | Chọn trọn tháng, năm bằng khoảng ngày |
-| ☐ | Thống kê tồn kho nằm ở trang nào | Chức năng 7.3 dùng số liệu kho |
-| ☐ | Khách lọc được theo giá và tên (đề A3); tìm kiếm có còn phân biệt hoa thường không | Còn (mục 11.2) |
+| ✓ | Việc kiểm tra | Kết quả | Cách kiểm |
+|---|---|---|---|
+| ☑ | Công thức doanh thu, kỳ theo ngày đặt, giới hạn 5 năm, mốc 92 ngày | Khớp 6.7; số liệu khớp CSDL | Chạy, Test |
+| ☑ | Chọn nhanh theo tháng, theo năm | Có ở giao diện | Chạy |
+| ☑ | Thống kê tồn kho | Trang **Kho hàng** | Chạy |
+| ☑ | Lọc theo giá và tên; phân biệt hoa thường | Đã sửa cả hai; còn phân biệt dấu | Chạy |
 
 ## E. Cài đặt và tài liệu
 
-Đã đối chiếu ngày 30/11/2026 trên nhánh `claude/csdl-du-lieu-demo-c307f5`.
-
 | ✓ | Việc kiểm tra | Kết quả |
 |---|---|---|
-| ☑ | Chạy lại toàn bộ mục 9.4 trên bản clone mới | Cả cách A và B chạy được; `db:migrate`, `db:seed` tự đọc `backend/.env`. Dùng container và cổng riêng |
-| ☑ | `.env.example`, `docker-compose.yml`, seed | Đã sửa; seed chỉ còn dữ liệu nước hoa, có tài khoản quản trị, nhân viên, khách; mục 9 đã cập nhật |
-| ☑ | Nâng cấp dữ liệu cũ; `backend/pnpm-workspace.yaml` | Không làm script nâng cấp: dùng CSDL mới. `pnpm-workspace.yaml` cho phép chạy script cài đặt, cần cho pnpm 11 |
-| ☑ | Vị trí `main.js` sau build | `dist/main.js`; đã sửa `start:prod`, `start:dev` |
-| ☐ | Phương án B (Docker production) nếu muốn nêu là chạy được | Mới dựng được ảnh backend. **Chưa** chạy `docker-compose.prod.yml`, chưa thử ảnh frontend (chú ý `outputFileTracingRoot` trong `next.config.ts` có thể làm đổi vị trí `server.js`) |
-| ☑ | `README.md`, `DEPLOYMENT.md` | Đã sửa |
-| ☐ | `docs/PAYMENT_STAGING.md` | Còn ghi trừ kho khi tạo đơn |
-| ☑ | `readme.txt` ở thư mục gốc | Đã có; **nhóm phải điền** số nhóm, đề tài, họ tên, mã số sinh viên |
-| ☑ | Đối chiếu lược đồ trong `backend/src/database/schema/` với mục 7 | Khớp `database/perfume_store.sql`: 25 bảng, tên cột, bắt buộc, 33 khóa ngoại và quy tắc khi xóa (không kiểm tự động kiểu và giá trị mặc định) |
-| ☐ | Trang Sản phẩm: bốn ô thống kê hiện "—" | `GET /products/stats` trả lỗi 500 (`boolean = integer`, `product.repository.ts`); lỗi có từ trước, cần sửa trước khi chụp màn hình |
-| ☐ | Rà lại từng nhược điểm ở mục 11.2 | Mới sửa dòng về khóa ngoại và kiểm thử |
-| ☐ | Mở mọi khối Mermaid trên mermaid.live để kiểm tra hiển thị và bố cục | |
-| ☐ | Xóa các khung "Cần đối chiếu", "Cần kiểm tra" trước khi in. Riêng lưu ý **khảo sát giả định** chỉ được bỏ khi đã thay bằng khảo sát thật | |
+| ☑ | Mục 9.4 trên bản clone mới | Chạy được ở đợt trước (cách A và B). Đợt này chỉ chạy lại cách A (nạp script), build và chạy ứng dụng |
+| ☑ | `.env.example`, `docker-compose.yml`, seed, `readme.txt` | Khớp. **Nhóm phải điền** `readme.txt` |
+| ☐ | Phương án B (Docker production) | **Chưa** kiểm chứng |
+| ☑ | `docs/PAYMENT_STAGING.md` | Đã viết lại theo hành vi hiện tại |
+| ☑ | Trang Sản phẩm: bốn ô thống kê | Đã sửa lỗi 500 |
+| ☑ | Nhược điểm ở 11.2 | Đã rà, bỏ mục đã sửa, thêm hạn chế mới thấy |
+| ☑ | Khối Mermaid hiển thị được | Cả các khối đều dựng được bằng thư viện Mermaid trên máy (không dùng mermaid.live) |
+| ☑ | Sơ đồ chức năng | Tách thành hai hình, giữ nguyên mã và tên |
+| ☑ | Bảng dòng dữ liệu mức đỉnh khớp sơ đồ tổng thể | Được kiểm khi dựng báo cáo Word (đánh số mũi tên theo STT) |
+| ☑ | Ghi chú nội bộ cho các phiên làm việc | Đã bỏ khỏi chương 8–12; lưu ý **khảo sát giả định** được giữ |

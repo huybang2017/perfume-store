@@ -72,7 +72,7 @@ export function AdminSidebar({
           size="icon"
           onClick={onToggle}
           className="h-8 w-8 shrink-0"
-          aria-label={collapsed ? 'Expand' : 'Collapse'}
+          aria-label={collapsed ? 'Mở rộng' : 'Thu gọn'}
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </Button>

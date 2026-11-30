@@ -1,5 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, like, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  ilike,
+  lte,
+  notExists,
+  or,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import {
   products,
@@ -111,6 +126,32 @@ export class ProductRepository extends BaseRepository {
       .as('variant_agg');
   }
 
+  /**
+   * Khớp khi có ít nhất một biến thể đang bán nằm trong khoảng giá (bản chiết
+   * và chai full chênh nhau rất xa). Sản phẩm không có biến thể xét giá gốc.
+   */
+  private priceFilter(minPrice?: number, maxPrice?: number) {
+    if (minPrice === undefined && maxPrice === undefined) return undefined;
+    const inRange = (column: AnyColumn) =>
+      and(
+        minPrice !== undefined ? gte(column, String(minPrice)) : undefined,
+        maxPrice !== undefined ? lte(column, String(maxPrice)) : undefined,
+      )!;
+    const activeVariant = and(
+      eq(productVariants.productId, products.id),
+      eq(productVariants.isActive, true),
+    )!;
+    const variants = (where: SQL) =>
+      this.db
+        .select({ one: sql`1` })
+        .from(productVariants)
+        .where(where);
+    return or(
+      exists(variants(and(activeVariant, inRange(productVariants.price))!)),
+      and(notExists(variants(activeVariant)), inRange(products.price)),
+    );
+  }
+
   async findAll(query: ResolvedProductQuery) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 12;
@@ -148,16 +189,11 @@ export class ProductRepository extends BaseRepository {
       query.inStock === false
         ? sql`COALESCE(${agg.totalStock}, ${products.stock}) <= 0`
         : undefined,
-      query.minPrice !== undefined
-        ? sql`COALESCE(${agg.priceMin}, ${products.price}) >= ${String(query.minPrice)}`
-        : undefined,
-      query.maxPrice !== undefined
-        ? sql`COALESCE(${agg.priceMax}, ${products.price}) <= ${String(query.maxPrice)}`
-        : undefined,
+      this.priceFilter(query.minPrice, query.maxPrice),
       query.search
         ? or(
-            like(products.name, `%${query.search}%`),
-            like(products.sku, `%${query.search}%`),
+            ilike(products.name, `%${query.search}%`),
+            ilike(products.sku, `%${query.search}%`),
           )
         : undefined,
     ].filter(Boolean);
@@ -166,7 +202,7 @@ export class ProductRepository extends BaseRepository {
     const sort = query.sort ?? ProductSortOption.NEWEST;
 
     if (sort === ProductSortOption.BEST_SELLING) {
-      return this.findAllByBestSelling(whereClause, page, limit, offset);
+      return this.findAllByBestSelling(whereClause, agg, page, limit, offset);
     }
 
     const orderings = this.buildOrderings(sort);
@@ -228,8 +264,8 @@ export class ProductRepository extends BaseRepository {
     const [row] = await this.db
       .select({
         total: sql<number>`count(*)`,
-        active: sql<number>`sum(case when ${products.isActive} = 1 then 1 else 0 end)`,
-        featured: sql<number>`sum(case when ${products.isFeatured} = 1 then 1 else 0 end)`,
+        active: sql<number>`sum(case when ${products.isActive} then 1 else 0 end)`,
+        featured: sql<number>`sum(case when ${products.isFeatured} then 1 else 0 end)`,
         outOfStock: sql<number>`sum(case when COALESCE(${agg.totalStock}, ${products.stock}) <= 0 then 1 else 0 end)`,
       })
       .from(products)
@@ -259,6 +295,7 @@ export class ProductRepository extends BaseRepository {
 
   private async findAllByBestSelling(
     whereClause: ReturnType<typeof and> | undefined,
+    agg: ReturnType<ProductRepository['variantAggSubquery']>,
     page: number,
     limit: number,
     offset: number,
@@ -285,6 +322,7 @@ export class ProductRepository extends BaseRepository {
       })
       .from(products)
       .leftJoin(salesSubquery, eq(products.id, salesSubquery.productId))
+      .leftJoin(agg, eq(products.id, agg.productId))
       .where(whereClause)
       .orderBy(
         desc(sql`COALESCE(${salesSubquery.totalSold}, 0)`),
@@ -296,6 +334,7 @@ export class ProductRepository extends BaseRepository {
       this.db
         .select({ count: sql<number>`count(*)` })
         .from(products)
+        .leftJoin(agg, eq(products.id, agg.productId))
         .where(whereClause),
     ]);
 

@@ -1,6 +1,6 @@
 # 12. Kế hoạch làm việc và tự đánh giá
 
-> **Mẫu để nhóm điền.** Tên, MSSV, thời gian và tỷ lệ phải do nhóm tự ghi. Danh sách công việc chỉ là gợi ý. Nhóm tối đa 5 người; theo đề bài, thành viên tham gia nhiều nhất được xem là 100%, người khác tính theo tỷ lệ so với người đó.
+Nhóm tối đa 5 người; theo đề bài, thành viên tham gia nhiều nhất được xem là 100%, người khác tính theo tỷ lệ so với người đó.
 
 ## 12.1. Thành viên
 

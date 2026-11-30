@@ -4,7 +4,7 @@ import {
   eq,
   inArray,
   isNull,
-  like,
+  ilike,
   or,
   sql,
   desc,
@@ -190,9 +190,9 @@ export class UserRepository extends BaseRepository {
     const filters = [
       query.search
         ? or(
-            like(users.email, `%${query.search}%`),
-            like(users.fullName, `%${query.search}%`),
-            like(users.phone, `%${query.search}%`),
+            ilike(users.email, `%${query.search}%`),
+            ilike(users.fullName, `%${query.search}%`),
+            ilike(users.phone, `%${query.search}%`),
           )
         : undefined,
       query.role ? eq(users.role, query.role) : undefined,

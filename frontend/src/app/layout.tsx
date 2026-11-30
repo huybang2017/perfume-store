@@ -21,8 +21,8 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'Luxury Perfume — Premium Fragrance Store',
-  description: 'Premium fragrance e-commerce platform',
+  title: 'Perfume Store - Nước hoa chính hãng',
+  description: 'Nước hoa chính hãng và bản chiết 5ml.',
 };
 
 export default function RootLayout({

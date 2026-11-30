@@ -33,7 +33,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title={vi.admin.dashboard} description={vi.brand.tagline} />
+      <PageHeader title={vi.admin.dashboard} description={vi.admin.dashboardDesc} />
 
       {isError && <ApiErrorAlert />}
 
@@ -55,7 +55,7 @@ export default function AdminDashboardPage() {
         />
         <KpiCard
           label={vi.admin.totalCustomers}
-          value={stats?.totalUsers}
+          value={stats?.totalCustomers}
           icon={Users}
           isLoading={isLoading}
           accent="primary"

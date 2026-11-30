@@ -3,6 +3,7 @@ import { baseApi } from './baseApi';
 
 interface DashboardStats {
   totalUsers: number;
+  totalCustomers: number;
   totalProducts: number;
   totalOrders: number;
   revenue: number;

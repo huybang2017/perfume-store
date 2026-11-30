@@ -7,7 +7,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes, randomUUID } from 'crypto';
-import { MSG } from '../../../common/i18n/messages.en';
+import { MSG } from '../../../common/i18n/messages.vi';
 import { UserRole } from '../../../common/constants';
 import { successResponse } from '../../../common/utils/api-response.util';
 import { UserMapper } from '../../users/mappers/user.mapper';
@@ -84,7 +84,7 @@ export class AuthService {
 
     const valid = await bcrypt.compare(dto.currentPassword, user.password);
     if (!valid) {
-      throw new BadRequestException('Current password is incorrect');
+      throw new BadRequestException('Mật khẩu hiện tại không đúng');
     }
 
     const hashed = await bcrypt.hash(dto.newPassword, 10);

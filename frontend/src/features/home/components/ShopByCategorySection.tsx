@@ -35,10 +35,10 @@ export function ShopByCategorySection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="text-center mb-16">
           <span className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-4 block">
-            Discover
+            Khám phá
           </span>
           <h2 className="text-3xl font-serif font-bold text-secondary tracking-widest">
-            SHOP BY CATEGORY
+            MUA THEO DANH MỤC
           </h2>
         </div>
 

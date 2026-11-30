@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, like, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, sql } from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { reviews, NewReview } from '../../../database/schema/reviews';
 import { users } from '../../../database/schema/users';
@@ -49,9 +49,9 @@ export class ReviewRepository extends BaseRepository {
           )
         : undefined,
       query.rating ? eq(reviews.rating, query.rating) : undefined,
-      query.search ? like(users.fullName, `%${query.search}%`) : undefined,
+      query.search ? ilike(users.fullName, `%${query.search}%`) : undefined,
       query.productSearch
-        ? like(products.name, `%${query.productSearch}%`)
+        ? ilike(products.name, `%${query.productSearch}%`)
         : undefined,
     ].filter(Boolean);
     const where = filters.length ? and(...filters) : undefined;

@@ -56,7 +56,7 @@ export function Header() {
           className="flex items-center gap-2 text-xl font-serif font-bold tracking-widest text-secondary"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-primary text-sm text-white font-sans">
-            S
+            P
           </span>
           {vi.brand.name.toUpperCase()}
         </Link>

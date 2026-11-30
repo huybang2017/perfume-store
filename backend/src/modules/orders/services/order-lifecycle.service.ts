@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { DRIZZLE, OrderStatus } from '../../../common/constants';
 import { BusinessException } from '../../../common/exceptions/business.exception';
-import { MSG } from '../../../common/i18n/messages.en';
+import { MSG } from '../../../common/i18n/messages.vi';
 import type { DbExecutor, DrizzleDB } from '../../../database';
 import { Order, OrderItem } from '../../../database/schema/orders';
 import { productVariants } from '../../../database/schema/product-variants';

@@ -35,8 +35,7 @@ type OptionRow = { name: string; values: string };
 type VariantRow = ProductVariant & { optionValues?: Record<string, string> };
 
 const DEFAULT_OPTIONS: OptionRow[] = [
-  { name: 'Color', values: 'Black, White' },
-  { name: 'Size', values: 'S, M, L, XL' },
+  { name: 'Dung tích', values: '5ml, 100ml' },
 ];
 
 function mapVariantToRow(variant: ProductVariant): VariantRow {
@@ -442,23 +441,23 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Basic information</CardTitle>
+          <CardTitle>Thông tin cơ bản</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm">
-            Product name
+            Tên sản phẩm
             <Input className="mt-1" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="block text-sm">
-            Slug
+            Đường dẫn (slug)
             <Input className="mt-1" value={slug} onChange={(e) => setSlug(e.target.value)} />
           </label>
           <label className="block text-sm sm:col-span-2">
-            Description
+            Mô tả
             <Input className="mt-1" value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
           <label className="block text-sm">
-            Category
+            Danh mục
             <select
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               value={categoryId}
@@ -473,7 +472,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
             </select>
           </label>
           <label className="block text-sm">
-            Brand
+            Thương hiệu
             <select
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               value={brandId}
@@ -488,11 +487,11 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
             </select>
           </label>
           <label className="block text-sm">
-            Base SKU
+            Mã SKU gốc
             <Input className="mt-1" value={baseSku} onChange={(e) => setBaseSku(e.target.value)} />
           </label>
           <label className="block text-sm">
-            Base price (VND)
+            Giá cơ bản (VNĐ)
             <Input
               type="number"
               className="mt-1"
@@ -580,7 +579,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
       {variants.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Variant table ({variants.length})</CardTitle>
+            <CardTitle>Bảng biến thể ({variants.length})</CardTitle>
             <div className="flex gap-2">
               <Input
                 placeholder={vi.admin.stock}
@@ -748,7 +747,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
       </Button>
       {variants.length > 0 && (
         <p className="text-sm text-slate-500">
-          Total stock: {variants.reduce((s, v) => s + Number(v.stock), 0)} · Price from{' '}
+          Tổng tồn kho: {variants.reduce((s, v) => s + Number(v.stock), 0)} · Giá từ{' '}
           {formatVND(Math.min(...variants.map((v) => Number(v.price) || 0)))}
         </p>
       )}

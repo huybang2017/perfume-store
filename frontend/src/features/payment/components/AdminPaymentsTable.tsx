@@ -37,11 +37,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 const STATUS_OPTIONS = [
   { value: '', label: vi.admin.all },
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'PROCESSING', label: 'Processing' },
-  { value: 'PAID', label: 'Paid' },
-  { value: 'FAILED', label: 'Failed' },
-  { value: 'REFUNDED', label: 'Refunded' },
+  { value: 'PENDING', label: 'Chờ xử lý' },
+  { value: 'PROCESSING', label: 'Đang xử lý' },
+  { value: 'PAID', label: 'Đã thanh toán' },
+  { value: 'FAILED', label: 'Thất bại' },
+  { value: 'REFUNDED', label: 'Đã hoàn tiền' },
 ];
 
 const METHOD_OPTIONS: { value: PaymentMethod | ''; label: string }[] = [
@@ -135,7 +135,7 @@ export function AdminPaymentsTable() {
         search={searchInput}
         onSearchChange={setSearchInput}
         onSearchSubmit={() => push({ search: searchInput, page: '1' })}
-        searchPlaceholder={`${vi.admin.transactionId}, order code...`}
+        searchPlaceholder={`${vi.admin.transactionId}, mã đơn...`}
         filterCount={filterCount}
         onClearFilters={() =>
           push({ status: '', method: '', dateFrom: '', dateTo: '', page: '1' })

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDateTime, formatVND, vi } from '@/lib/i18n';
+import { formatDateTime, formatPaymentMethod, formatVND, vi } from '@/lib/i18n';
 import { ROUTES } from '@/constants/routes';
 import { useGetOrderQuery } from '@/store/api/orderApi';
 import { useDemoConfirmPaymentMutation } from '@/store/api/paymentApi';
@@ -114,7 +114,7 @@ function PaymentResultContent() {
         <p>{vi.payment.result.pendingDesc}</p>
         {method && (
           <p className="font-medium text-slate-800">
-            {vi.order.paymentMethod}: {method}
+            {vi.order.paymentMethod}: {formatPaymentMethod(method)}
           </p>
         )}
         {demo && orderId && (

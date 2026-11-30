@@ -1,6 +1,6 @@
 # 2. Khảo sát
 
-> **LƯU Ý – KHẢO SÁT GIẢ ĐỊNH.** Toàn bộ mục này mô tả một **cửa hàng giả định** do nhóm đặt ra để phân tích. Chưa có cuộc khảo sát, phỏng vấn hay số liệu thực tế nào. Trước khi nộp, nhóm phải chọn một trong hai cách: (a) xác nhận dùng giả định và **giữ nguyên lưu ý này** trong báo cáo; hoặc (b) khảo sát một cửa hàng thật rồi thay nội dung bên dưới.
+> **LƯU Ý – KHẢO SÁT GIẢ ĐỊNH.** Toàn bộ mục này mô tả một **cửa hàng giả định** do nhóm đặt ra để phân tích. Chưa có cuộc khảo sát, phỏng vấn hay số liệu thực tế nào.
 
 ## 2.1. Đối tượng khảo sát (giả định)
 

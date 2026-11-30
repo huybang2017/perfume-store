@@ -12,7 +12,13 @@ import {
   useCancelOrderMutation,
   useReorderMutation,
 } from '@/store/api/orderApi';
-import { formatDateTime, formatVND, vi } from '@/lib/i18n';
+import {
+  formatDateTime,
+  formatPaymentMethod,
+  formatPaymentStatus,
+  formatVND,
+  vi,
+} from '@/lib/i18n';
 import { resolveProductImage } from '@/lib/product-images';
 import { VariantLineDetails } from '@/features/product/components/VariantLineDetails';
 import { ROUTES } from '@/constants/routes';
@@ -55,7 +61,7 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
     try {
       await cancelOrder({ id: orderId, reason }).unwrap();
       setCancelOpen(false);
-      setNotice('Order cancelled successfully');
+      setNotice('Đã hủy đơn hàng.');
       refetch();
     } catch {
       setNotice(vi.common.error);
@@ -159,13 +165,13 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
               <div>
                 <p className="text-xs text-slate-500">{vi.order.paymentMethod}</p>
                 <p className="text-sm font-medium text-slate-900">
-                  {order.paymentMethod ?? 'Cash on delivery'}
+                  {formatPaymentMethod(order.paymentMethod)}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-slate-500">{vi.order.paymentStatus}</p>
                 <p className="text-sm font-medium text-slate-900">
-                  {order.paymentStatus ?? 'Unpaid'}
+                  {formatPaymentStatus(order.paymentStatus)}
                 </p>
               </div>
             </CardContent>

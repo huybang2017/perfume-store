@@ -104,7 +104,7 @@ export class OrderController {
       id,
       userId,
       role,
-      dto ?? { reason: 'Cancelled by customer' },
+      dto ?? { reason: 'Khách hàng hủy đơn' },
     );
   }
 

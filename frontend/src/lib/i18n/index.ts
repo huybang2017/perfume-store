@@ -8,10 +8,12 @@ export {
   formatDateTime,
   formatNumber,
   formatVoucherValue,
+  formatPaymentMethod,
+  formatPaymentStatus,
 } from './format';
-export { en, en as vi };
+export { en, vi };
 
 /** Typed accessor for UI strings */
-export function t<K extends keyof typeof en>(section: K): (typeof en)[K] {
-  return en[section];
+export function t<K extends keyof typeof vi>(section: K): (typeof vi)[K] {
+  return vi[section];
 }
