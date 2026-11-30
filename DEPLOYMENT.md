@@ -36,13 +36,19 @@ Services:
 
 Health check: `GET http://localhost:4000/api/v1/health`
 
-## 3. Seed data (first deploy)
+## 3. First administrator
+
+`db:seed` only creates demo data with public passwords, so it refuses to run in
+production. Set `ADMIN_SETUP_SECRET` on the backend, then call once:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec backend npm run db:seed
+curl -X POST http://localhost:4000/api/v1/auth/make-admin \
+  -H "Content-Type: application/json" \
+  -d '{"email":"<email>","password":"<strong password>","fullName":"<name>","secret":"<ADMIN_SETUP_SECRET>"}'
 ```
 
-Default admin: `admin@clothingstore.com` / `Admin@123` — **change immediately in production**.
+Remove `ADMIN_SETUP_SECRET` afterwards. `docker-compose.prod.yml` does not pass
+it through yet, so add it to the backend `environment` for this step.
 
 ## 4. Reverse proxy (recommended)
 
@@ -60,7 +66,7 @@ Set `FRONTEND_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL` to your public U
 - [ ] `NODE_ENV=production` (disables Swagger)
 - [ ] HTTPS only in production
 - [ ] Firewall: expose only 80/443, not 5432/6379
-- [ ] Change default admin password after seed
+- [ ] Remove `ADMIN_SETUP_SECRET` after creating the first admin
 - [ ] Review CORS `FRONTEND_URL` matches your domain exactly
 
 ## 6. Manual deploy (without Docker)
@@ -69,12 +75,11 @@ Set `FRONTEND_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL` to your public U
 
 ```bash
 cd backend
-cp ../.env.example .env
-npm ci
-npm run build
-npm run db:push
-npm run db:seed
-npm run start:prod
+cp ../.env.example .env   # then edit the secrets
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run db:migrate       # empty database only
+pnpm run start:prod
 ```
 
 ### Frontend

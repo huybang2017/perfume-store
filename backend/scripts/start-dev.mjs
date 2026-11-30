@@ -1,6 +1,6 @@
 /**
- * Dev entry: run compiled output (dist/src/main.js) after ensuring build exists.
- * Avoids Nest watch race when dist/src/main.js is briefly missing during rebuild.
+ * Dev entry: run compiled output (dist/main.js) after ensuring build exists.
+ * Avoids Nest watch race when dist/main.js is briefly missing during rebuild.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
-const mainJs = path.join(root, 'dist', 'src', 'main.js');
+const mainJs = path.join(root, 'dist', 'main.js');
 
 function run(cmd, args, opts = {}) {
   return new Promise((resolve, reject) => {
@@ -25,7 +25,7 @@ function run(cmd, args, opts = {}) {
 
 async function ensureBuild() {
   if (fs.existsSync(mainJs)) return;
-  console.log('[dev] dist/src/main.js missing — running nest build...');
+  console.log('[dev] dist/main.js missing — running nest build...');
   await run('npx', ['nest', 'build', '--builder', 'tsc']);
 }
 

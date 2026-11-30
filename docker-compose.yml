@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: perfume
       POSTGRES_PASSWORD: perfume
     ports:
-      - '5432:5432'
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -16,55 +16,5 @@ services:
       timeout: 5s
       retries: 5
 
-  # redis:
-  #   image: redis:7-alpine
-  #   container_name: clothing-store-redis
-  #   restart: unless-stopped
-  #   ports:
-  #     - '6379:6379'
-  #   volumes:
-  #     - redis_data:/data
-
-  # backend:
-  #   build:
-  #     context: ./backend
-  #     dockerfile: Dockerfile
-  #   container_name: clothing-store-api
-  #   restart: unless-stopped
-  #   ports:
-  #     - '4000:4000'
-  #   environment:
-  #     NODE_ENV: development
-  #     PORT: 4000
-  #     DATABASE_URL: postgresql://clothing:clothing@postgres:5432/clothing_store
-  #     REDIS_HOST: redis
-  #     REDIS_PORT: 6379
-  #     JWT_SECRET: change-me-in-production
-  #     JWT_EXPIRES_IN: 7d
-  #     FRONTEND_URL: http://localhost:3000
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     redis:
-  #       condition: service_started
-  #   volumes:
-  #     - ./backend:/app
-  #     - /app/node_modules
-
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: clothing-store-web
-  #   restart: unless-stopped
-  #   ports:
-  #     - '3000:3000'
-  #   environment:
-  #     NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
-  #     NEXT_PUBLIC_WS_URL: http://localhost:4000
-  #   depends_on:
-  #     - backend
-
 volumes:
   postgres_data:
-  redis_data:

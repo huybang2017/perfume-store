@@ -8,6 +8,8 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { brands } from './brands';
+import { categories } from './categories';
 
 export const products = pgTable('products', {
   id: varchar('id', { length: 36 }).primaryKey(),
@@ -19,8 +21,10 @@ export const products = pgTable('products', {
   sku: varchar('sku', { length: 100 }).unique(),
   images: json('images').$type<string[]>().default([]),
   thumbnailUrl: varchar('thumbnail_url', { length: 500 }),
-  categoryId: varchar('category_id', { length: 36 }),
-  brandId: varchar('brand_id', { length: 36 }),
+  categoryId: varchar('category_id', { length: 36 })
+    .references(() => categories.id, { onDelete: 'set null' }),
+  brandId: varchar('brand_id', { length: 36 })
+    .references(() => brands.id, { onDelete: 'set null' }),
   stock: integer('stock').notNull().default(0),
   isFeatured: boolean('is_featured').default(false),
   isActive: boolean('is_active').notNull().default(true),

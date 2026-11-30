@@ -29,8 +29,9 @@ Thumbs.db
 # Test / coverage
 coverage/
 
-# Drizzle
-backend/src/database/migrations/*.sql
 
 # Misc
 *.tsbuildinfo
+!.env.example
+!.env.production.example
+!.env.local.example

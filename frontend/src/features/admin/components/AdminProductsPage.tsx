@@ -61,6 +61,7 @@ export function AdminProductsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [bulkCategory, setBulkCategory] = useState('');
+  const [notice, setNotice] = useState('');
 
   const push = useCallback(
     (patch: Record<string, string>) => {
@@ -127,7 +128,8 @@ export function AdminProductsPage() {
   const runBulk = async (action: string, extra?: { categoryId?: string; brandId?: string }) => {
     const ids = [...selected];
     if (!ids.length) return;
-    await bulkProducts({ ids, action, ...extra } as Parameters<typeof bulkProducts>[0]);
+    const res = await bulkProducts({ ids, action, ...extra } as Parameters<typeof bulkProducts>[0]);
+    setNotice(action === 'delete' ? (res.data?.message ?? '') : '');
     setSelected(new Set());
   };
 
@@ -246,6 +248,12 @@ export function AdminProductsPage() {
           </>
         }
       />
+
+      {notice && (
+        <p role="status" className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+          {notice}
+        </p>
+      )}
 
       <div className={isFetching ? 'opacity-70 transition-opacity' : ''}>
         <AdminDataTable<Product>
@@ -403,9 +411,12 @@ export function AdminProductsPage() {
         open={!!deleteId}
         onOpenChange={(o) => !o && setDeleteId(null)}
         title={vi.admin.confirmDelete}
-        description={vi.admin.confirmDeleteDesc}
+        description={vi.admin.confirmDeleteProductDesc}
         onConfirm={async () => {
-          if (deleteId) await deleteProduct(deleteId);
+          if (deleteId) {
+            const res = await deleteProduct(deleteId);
+            setNotice(res.data?.message ?? '');
+          }
           setDeleteId(null);
         }}
       />

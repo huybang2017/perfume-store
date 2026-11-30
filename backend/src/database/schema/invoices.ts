@@ -7,6 +7,8 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { orders } from './orders';
+import { users } from './users';
 
 export const invoiceStatusEnum = pgEnum('invoice_status', ['issued', 'void']);
 
@@ -28,9 +30,11 @@ export interface InvoiceItemSnapshot {
 export const invoices = pgTable('invoices', {
   id: varchar('id', { length: 36 }).primaryKey(),
   invoiceNumber: varchar('invoice_number', { length: 50 }).notNull().unique(),
-  orderId: varchar('order_id', { length: 36 }).notNull().unique(),
+  orderId: varchar('order_id', { length: 36 }).notNull().unique()
+    .references(() => orders.id, { onDelete: 'restrict' }),
   orderNumber: varchar('order_number', { length: 50 }).notNull(),
-  customerId: varchar('customer_id', { length: 36 }).notNull(),
+  customerId: varchar('customer_id', { length: 36 }).notNull()
+    .references(() => users.id, { onDelete: 'restrict' }),
   customerName: varchar('customer_name', { length: 255 }),
   customerPhone: varchar('customer_phone', { length: 50 }),
   customerEmail: varchar('customer_email', { length: 255 }),
@@ -49,7 +53,8 @@ export const invoices = pgTable('invoices', {
   paymentStatus: varchar('payment_status', { length: 20 }),
   status: invoiceStatusEnum('status').notNull().default('issued'),
   /** null when the order was approved automatically by a successful payment */
-  issuedBy: varchar('issued_by', { length: 36 }),
+  issuedBy: varchar('issued_by', { length: 36 })
+    .references(() => users.id, { onDelete: 'set null' }),
   issuedByName: varchar('issued_by_name', { length: 255 }),
   issuedAt: timestamp('issued_at').defaultNow().notNull(),
   voidedAt: timestamp('voided_at'),

@@ -25,6 +25,12 @@ function resolveExceptionMessage(exception: HttpException): string {
   return typeof raw === 'string' ? raw : String(raw);
 }
 
+/** PostgreSQL error 23503; Drizzle wraps the driver error in `cause`. */
+function isForeignKeyViolation(exception: unknown): boolean {
+  const err = exception as { code?: string; cause?: { code?: string } } | null;
+  return (err?.cause?.code ?? err?.code) === '23503';
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
@@ -39,6 +45,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       message = resolveExceptionMessage(exception);
+    } else if (isForeignKeyViolation(exception)) {
+      // Deleting a row that is still used, or pointing at one that is missing
+      status = HttpStatus.CONFLICT;
+      message = 'Dữ liệu liên quan không tồn tại hoặc đang được sử dụng';
     } else if (process.env.NODE_ENV !== 'production') {
       const err = exception as { message?: string; cause?: { message?: string } };
       message =

@@ -580,6 +580,8 @@ export const vi = {
     noData: 'Không có dữ liệu',
     confirmDelete: 'Xác nhận xóa',
     confirmDeleteDesc: 'Hành động này không thể hoàn tác.',
+    confirmDeleteProductDesc:
+      'Sản phẩm đã có đơn hàng sẽ được chuyển sang lưu trữ. Sản phẩm chưa có đơn hàng bị xoá vĩnh viễn cùng biến thể và đánh giá.',
     duplicate: 'Nhân bản',
     viewDetail: 'Xem chi tiết',
     selectedCount: 'Đã chọn {n}',

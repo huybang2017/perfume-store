@@ -579,6 +579,8 @@ export const en = {
     noData: 'No data',
     confirmDelete: 'Confirm delete',
     confirmDeleteDesc: 'This action cannot be undone.',
+    confirmDeleteProductDesc:
+      'A product that has orders is archived. A product without orders is permanently deleted with its variants and reviews.',
     duplicate: 'Duplicate',
     viewDetail: 'View details',
     selectedCount: '{n} selected',

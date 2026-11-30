@@ -1,137 +1,89 @@
-# Clothing Store
+# Perfume Store
 
-Enterprise e-commerce platform for clothing retail — feature-based NestJS API + Next.js 15 storefront and admin dashboard.
+Website bán nước hoa: API NestJS và giao diện Next.js 15 (cửa hàng, khu nhân viên bán hàng, khu quản trị).
 
-## Architecture
+**Cài đặt, tạo CSDL và tài khoản demo: xem [readme.txt](./readme.txt).**
 
-- **Backend**: NestJS, Drizzle ORM, PostgreSQL, JWT/Passport, Redis cache, Socket.IO, Swagger
-- **Frontend**: Next.js 15 App Router, Redux Toolkit + RTK Query, Shadcn UI, TailwindCSS
-- **Pattern**: Controller → Service → Repository → Drizzle (no direct DB access in controllers)
+## Kiến trúc
+
+- **Backend**: NestJS, Drizzle ORM, PostgreSQL, JWT/Passport, Socket.IO, Swagger. Redis không bắt buộc (không có thì dùng cache trong bộ nhớ).
+- **Frontend**: Next.js 15 App Router, Redux Toolkit + RTK Query, Radix UI, Tailwind CSS
+- **Tổ chức mã**: Controller → Service → Repository → Drizzle
 
 ```
-clothing-store/
-├── backend/          # NestJS API
-├── frontend/         # Next.js web app
+├── backend/          # NestJS API (pnpm)
+├── frontend/         # Next.js (npm)
+├── database/         # perfume_store.sql: cấu trúc + dữ liệu demo
+├── docs/             # Báo cáo
+├── scripts/          # Kiểm thử phân quyền, xuất script SQL
 └── docker-compose.yml
 ```
 
-## Quick Start
+## Chạy nhanh
 
-### Prerequisites
-
-- Node.js 20+
-- Docker (optional, for PostgreSQL + Redis)
-
-### 1. Infrastructure
+Cần Node.js 22+, pnpm 11 và Docker. CSDL phải rỗng.
 
 ```bash
-docker compose up -d postgres redis
-```
+docker compose up -d postgres
 
-### 2. Backend
-
-```bash
 cd backend
 cp ../.env.example .env
-npm install
-npm run db:generate
-npm run db:migrate
-npm run db:seed
-npm run start:dev
+pnpm install --frozen-lockfile
+pnpm run db:migrate
+pnpm run db:seed
+pnpm run start:dev
 ```
-
-API: http://localhost:4000/api/v1  
-Swagger: http://localhost:4000/api/docs
-
-### 3. Frontend
 
 ```bash
 cd frontend
 cp .env.local.example .env.local
-npm install
+npm ci
 npm run dev
 ```
 
-The storefront calls `/api/v1` on the Next.js dev server, which proxies to the Nest API at `http://localhost:4000` (see `frontend/next.config.ts`).
+- Cửa hàng: http://localhost:3000
+- API: http://localhost:4000/api/v1 · Swagger: http://localhost:4000/api/docs
 
-**Run API + web together** (from repo root, after `npm install`):
+Trình duyệt gọi `/api/v1` trên Next.js, Next.js chuyển tiếp tới `http://localhost:4000` (xem `frontend/next.config.ts`).
 
-```bash
-npm run dev
-```
+## Cơ sở dữ liệu
 
-Store: http://localhost:3000  
-Admin: http://localhost:3000/admin
+| Việc | Cách làm |
+|------|----------|
+| Cấu trúc | `backend/src/database/schema/` (25 bảng, 33 khoá ngoại) |
+| Sau khi sửa schema | `pnpm run db:generate`, commit file migration mới, rồi `pnpm run db:migrate` |
+| Dữ liệu demo | `pnpm run db:seed` (chỉ chạy trên CSDL rỗng, không chạy ở production) |
+| Xuất lại script SQL | `node scripts/export-sql.mjs` (hướng dẫn ở đầu file) |
 
-### API smoke test
+CSDL tạo bằng phiên bản trước (chưa có khoá ngoại và migration này) không dùng `db:migrate` được; hãy tạo database mới.
 
-With the backend running:
+## Kiểm thử
 
-```bash
-npm run test:api
-```
+Cả hai bộ **xoá hoặc sửa dữ liệu**, chỉ chạy với CSDL dùng một lần trên máy cục bộ. Cách chạy ghi ở đầu mỗi file:
 
-Runs 53 checks against every REST endpoint (public, customer, admin).
+- `backend/test/sales-staff.e2e-spec.ts`: tồn kho, hoá đơn, báo cáo, khoá ngoại
+- `scripts/test-user-roles.mjs`: quản lý người dùng và phân quyền trên API đang chạy
 
-## Default Admin
+## Module backend
 
-After seeding:
+| Module | Chức năng |
+|--------|-----------|
+| auth, account, users | Đăng ký, đăng nhập, địa chỉ, quản lý người dùng |
+| products, categories, brands, uploads | Danh mục sản phẩm, biến thể, ảnh |
+| inventories | Tồn kho |
+| carts, orders, payments, vouchers | Giỏ hàng, đơn hàng, thanh toán, mã giảm giá |
+| invoices, dashboard | Hoá đơn, báo cáo bán hàng |
+| reviews, notifications, chat | Đánh giá, thông báo, hỗ trợ trực tuyến |
+| settings, health | Cài đặt cửa hàng, kiểm tra hệ thống |
 
-- Email: `admin@clothingstore.com`
-- Password: `Admin@123`
+## Triển khai
 
-## Module Overview
+Xem [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-| Backend Module   | Description                    |
-|------------------|--------------------------------|
-| auth             | JWT login/register             |
-| users            | User management                |
-| products         | Product catalog                |
-| categories       | Category tree                  |
-| brands           | Brand management               |
-| inventories      | Stock tracking                 |
-| carts            | Shopping cart                  |
-| orders           | Order lifecycle                |
-| vouchers         | Discount codes                 |
-| reviews          | Product reviews                |
-| notifications    | Push/in-app notifications      |
-| chat             | Real-time customer support     |
-| dashboard        | Admin analytics                |
-| settings         | Store configuration            |
+## Bảo mật
 
-### Cart / Order / Voucher API
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/carts` | Current user cart |
-| POST | `/carts/items` | Add item `{ productId, quantity }` |
-| PATCH | `/carts/items/:itemId` | Update quantity |
-| DELETE | `/carts/items/:itemId` | Remove item |
-| DELETE | `/carts` | Clear cart |
-| POST | `/orders/checkout` | Place order from cart |
-| GET | `/orders` | List orders (own / all for admin) |
-| GET | `/orders/:id` | Order detail + items |
-| PATCH | `/orders/:id/status` | Update status (admin) |
-| POST | `/orders/:id/cancel` | Cancel order + restore stock |
-| POST | `/vouchers/validate` | Validate voucher (public) |
-| GET/POST/PATCH/DELETE | `/vouchers` | CRUD (admin) |
-
-## Production deployment
-
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for Docker production setup, security checklist, and reverse proxy notes.
-
-```bash
-cp .env.production.example .env.production
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-```
-
-## Security
-
-- Helmet HTTP headers, rate limiting (Throttler), Joi env validation
-- JWT required (32+ char secret), Swagger disabled in production
-- Socket.IO authenticated via JWT (no client-spoofed sender)
-- CORS restricted to `FRONTEND_URL`
-
-## License
-
-Private — all rights reserved.
+- Helmet, giới hạn tần suất, kiểm tra biến môi trường bằng Joi
+- `JWT_SECRET` tối thiểu 32 ký tự; Swagger tắt ở production
+- Socket.IO xác thực bằng JWT
+- Backend hiện cho phép CORS từ mọi origin (`backend/src/main.ts`)
+- Mật khẩu demo trong `readme.txt` chỉ dùng để chấm bài

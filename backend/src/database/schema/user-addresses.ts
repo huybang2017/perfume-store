@@ -4,10 +4,12 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { users } from './users';
 
 export const userAddresses = pgTable('user_addresses', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  userId: varchar('user_id', { length: 36 }).notNull(),
+  userId: varchar('user_id', { length: 36 }).notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
   label: varchar('label', { length: 50 }),
   fullName: varchar('full_name', { length: 255 }).notNull(),
   phone: varchar('phone', { length: 20 }).notNull(),

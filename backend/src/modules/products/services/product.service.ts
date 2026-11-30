@@ -27,6 +27,17 @@ import {
 } from '../repositories/product.repository';
 import { VariantRepository } from '../repositories/variant.repository';
 
+export interface DeleteResult {
+  deleted: number;
+  archived: number;
+}
+
+function deleteMessage({ deleted, archived }: DeleteResult): string {
+  if (!archived) return MSG.PRODUCT_DELETED;
+  const kept = `${archived} sản phẩm đã có đơn hàng nên được chuyển sang lưu trữ thay vì xoá`;
+  return deleted ? `Đã xoá ${deleted} sản phẩm; ${kept}` : kept;
+}
+
 @Injectable()
 export class ProductService {
   constructor(
@@ -159,9 +170,10 @@ export class ProductService {
 
   async bulkAction(dto: BulkProductDto) {
     switch (dto.action) {
-      case ProductBulkAction.DELETE:
-        await this.productRepository.bulkDelete(dto.ids);
-        break;
+      case ProductBulkAction.DELETE: {
+        const result = await this.deleteOrArchive(dto.ids);
+        return successResponse(result, deleteMessage(result));
+      }
       case ProductBulkAction.ACTIVATE:
         await this.productRepository.bulkUpdate(dto.ids, {
           isActive: true,
@@ -284,8 +296,8 @@ export class ProductService {
       sku: dto.sku,
       images: dto.images ?? [],
       thumbnailUrl: dto.thumbnailUrl ?? dto.images?.[0] ?? null,
-      categoryId: dto.categoryId,
-      brandId: dto.brandId,
+      categoryId: dto.categoryId || null,
+      brandId: dto.brandId || null,
       stock: dto.stock ?? 0,
       isFeatured: dto.isFeatured ?? false,
       status,
@@ -329,6 +341,9 @@ export class ProductService {
     if (dto.comparePrice !== undefined)
       payload.comparePrice = String(dto.comparePrice);
     if (dto.thumbnailUrl !== undefined) payload.thumbnailUrl = dto.thumbnailUrl;
+    if (dto.categoryId !== undefined)
+      payload.categoryId = dto.categoryId || null;
+    if (dto.brandId !== undefined) payload.brandId = dto.brandId || null;
     if (status !== undefined) {
       payload.status = status;
       payload.isActive = isActiveFromStatus(status);
@@ -453,7 +468,23 @@ export class ProductService {
   async remove(id: string) {
     const product = await this.productRepository.findById(id);
     if (!product) throw new BusinessException(MSG.PRODUCT_NOT_FOUND, 404);
-    await this.productRepository.delete(id);
-    return successResponse(null, MSG.PRODUCT_DELETED);
+    const result = await this.deleteOrArchive([id]);
+    return successResponse(result, deleteMessage(result));
+  }
+
+  /**
+   * A product on any order is only archived, so order history, invoices and
+   * reports keep pointing at it. Others are deleted with their variants,
+   * options, images, reviews and cart lines (ON DELETE CASCADE).
+   */
+  private async deleteOrArchive(ids: string[]): Promise<DeleteResult> {
+    const ordered = await this.productRepository.findOrderedIds(ids);
+    const removable = ids.filter((id) => !ordered.includes(id));
+    await this.productRepository.bulkUpdate(ordered, {
+      isActive: false,
+      status: ProductStatus.ARCHIVED,
+    });
+    await this.productRepository.bulkDelete(removable);
+    return { deleted: removable.length, archived: ordered.length };
   }
 }

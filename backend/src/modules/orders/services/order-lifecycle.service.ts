@@ -30,13 +30,29 @@ interface StockLine {
   variantId: string | null;
   productName: string;
   quantity: number;
+  /** the ordered variant has since been removed from the product */
+  variantRemoved: boolean;
+}
+
+/**
+ * order_items.variant_id becomes null when its variant is deleted. Such a line
+ * still has the SKU snapshot, unlike a line from before variants existed.
+ */
+export function isVariantRemoved(item: {
+  variantId: string | null;
+  sku: string | null;
+}): boolean {
+  return !item.variantId && !!item.sku;
 }
 
 /** One line per variant, in a fixed order so row locks cannot deadlock. */
 function toStockLines(items: OrderItem[]): StockLine[] {
   const lines = new Map<string, StockLine>();
   for (const item of items) {
-    const key = item.variantId ?? `product:${item.productId}`;
+    const variantRemoved = isVariantRemoved(item);
+    const key = variantRemoved
+      ? `removed:${item.id}`
+      : (item.variantId ?? `product:${item.productId}`);
     const line = lines.get(key);
     if (line) {
       line.quantity += Number(item.quantity);
@@ -48,6 +64,7 @@ function toStockLines(items: OrderItem[]): StockLine[] {
           ? `${item.productName} - ${item.variantName}`
           : item.productName,
         quantity: Number(item.quantity),
+        variantRemoved,
       });
     }
   }
@@ -197,6 +214,14 @@ export class OrderLifecycleService {
     const touchedProducts: string[] = [];
 
     for (const line of toStockLines(items)) {
+      if (line.variantRemoved) {
+        shortages.push({
+          productName: line.productName,
+          requested: line.quantity,
+          available: 0,
+        });
+        continue;
+      }
       if (line.variantId) {
         const updated = await this.variantRepository.decrementStock(
           line.variantId,
@@ -230,6 +255,7 @@ export class OrderLifecycleService {
   private async restoreStock(items: OrderItem[], tx: DbExecutor) {
     const touchedProducts: string[] = [];
     for (const line of toStockLines(items)) {
+      if (line.variantRemoved) continue; // no variant left to return it to
       if (line.variantId) {
         const updated = await this.variantRepository.restoreStock(
           line.variantId,
