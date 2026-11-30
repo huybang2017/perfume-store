@@ -28,10 +28,6 @@ export const viUsers = {
     vouchers: 'Mã giảm giá',
     chat: 'Hỗ trợ trực tuyến',
   },
-  invoices: {
-    title: 'Hoá đơn',
-    pending: 'Trang hoá đơn đang được phát triển và chưa được ghép vào bản này.',
-  },
   customers: {
     readOnly:
       'Bạn đang xem danh sách khách hàng. Việc thêm, sửa và khoá tài khoản do quản trị viên thực hiện.',
