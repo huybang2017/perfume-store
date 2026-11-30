@@ -21,7 +21,8 @@
 - Thanh toán trực tuyến thành công hoặc xác nhận chuyển khoản làm đơn **tự duyệt**, không qua bước nhân viên duyệt riêng (xem [mục 1.6](01-gioi-thieu.md#16-các-xử-lý-chính)).
 - Ở chế độ giả lập VNPay, MoMo (chưa cấu hình khóa, không phải production), khách tự bấm xác nhận được đơn của mình, làm đơn tự duyệt và trừ kho dù chưa có tiền thật.
 - Báo cáo xếp doanh thu theo ngày đặt đơn, không theo ngày thu tiền hay ngày lập hóa đơn, nên có thể lệch với danh sách hóa đơn cùng kỳ.
-- CSDL có khóa ngoại nhưng chưa có ràng buộc kiểm tra (tồn kho không âm, số sao 1–5); các quy tắc này phụ thuộc mã ứng dụng.
+- CSDL mới ràng buộc tồn kho không âm và số lượng nhập lớn hơn 0; các quy tắc khác (ví dụ số sao 1–5) phụ thuộc mã ứng dụng.
+- Mỗi phiếu nhập chỉ gồm một biến thể, chưa có chức năng in phiếu nhập; giá mua dùng để tính lãi là của lần nhập gần nhất, chưa tính giá vốn bình quân.
 - Các bước ghi khi đặt hàng và một phần xử lý thanh toán chưa nằm chung một giao dịch CSDL; lỗi giữa chừng có thể làm lệch dữ liệu.
 - Phí vận chuyển do phía giao diện gửi lên, máy chủ chưa tự tính.
 - Máy chủ cho phép mọi nguồn gọi API (CORS), cần thu hẹp trước khi triển khai thật.

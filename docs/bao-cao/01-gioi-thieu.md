@@ -4,7 +4,7 @@
 
 Hệ thống phục vụ một cửa hàng bán nước hoa theo hai dạng: chai nguyên (full size) và chiết nhỏ. Mỗi sản phẩm có thể có nhiều **biến thể** theo dung tích, mỗi biến thể có mã hàng, giá và số lượng tồn riêng.
 
-Khách hàng xem, tìm, lọc hàng trên website, bỏ hàng vào giỏ và đặt đơn. Đơn mới ở trạng thái **chờ duyệt**. Nhân viên bán hàng kiểm tra rồi duyệt hoặc hủy đơn; đơn đã được ghi nhận thanh toán trực tuyến hoặc chuyển khoản được duyệt tự động. Khi duyệt, hệ thống trừ tồn kho và lập hóa đơn lưu trong cơ sở dữ liệu. Khi hủy một đơn đã trừ kho, hệ thống trả hàng về kho và đánh dấu hủy hóa đơn. Quản trị viên quản lý người dùng, vai trò và cấu hình hệ thống trên giao diện riêng.
+Khách hàng xem, tìm, lọc hàng trên website, bỏ hàng vào giỏ và đặt đơn. Đơn mới ở trạng thái **chờ duyệt**. Nhân viên bán hàng kiểm tra rồi duyệt hoặc hủy đơn; đơn đã được ghi nhận thanh toán trực tuyến hoặc chuyển khoản được duyệt tự động. Khi duyệt, hệ thống trừ tồn kho và lập hóa đơn lưu trong cơ sở dữ liệu. Khi hủy một đơn đã trừ kho, hệ thống trả hàng về kho và đánh dấu hủy hóa đơn. Quản trị viên quản lý người dùng, vai trò và cấu hình hệ thống trên giao diện riêng; có thể tạo vai trò nhân viên và tick từng quyền. Hàng được nhập từ nhà cung cấp vào kho hàng: kho là nơi duy nhất lưu số lượng tồn và giá mua gần nhất. Giá bán của mỗi biến thể được nhập tay (kèm dòng ghi chú lãi hoặc lỗ so với giá mua) hoặc tính bằng giá mua cộng phần trăm lãi.
 
 ## 1.2. Người sử dụng
 
@@ -26,6 +26,7 @@ Khách chưa đăng nhập xem được hàng hóa và gửi tin nhắn hỗ tr�
 | Xử lý đơn hàng | Tra cứu, duyệt, hủy, cập nhật trạng thái giao hàng; trừ và hoàn tồn kho |
 | Thanh toán | Khi nhận hàng (COD), chuyển khoản, VNPay, MoMo (môi trường thử nghiệm); xác nhận chuyển khoản, hoàn tiền |
 | Hóa đơn | Lập khi duyệt đơn, lưu trữ, hủy theo đơn, xem theo thời gian tùy chọn, in |
+| Nhà cung cấp, nhập kho | Thêm, sửa, xóa nhà cung cấp; lập phiếu nhập; kiểm kê; xem lịch sử nhập; tính giá bán theo giá mua |
 | Thống kê, báo cáo | Doanh thu theo khoảng ngày tùy chọn, theo tháng, theo năm; hàng bán chạy; tồn kho |
 | Chăm sóc khách hàng | Đánh giá sản phẩm, trò chuyện trực tuyến, thông báo trong ứng dụng |
 

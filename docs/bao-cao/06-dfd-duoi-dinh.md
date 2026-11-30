@@ -107,6 +107,10 @@ flowchart LR
   QT["E3<br/>Quản trị viên"]:::ent
   P2_3("2.3<br/>Quản lý<br/>khuyến mãi"):::proc
   D4[["D4 | Khuyến mãi"]]:::store
+  P2_4("2.4<br/>Quản lý<br/>nhà cung cấp"):::proc
+  P2_5("2.5<br/>Nhập kho,<br/>kiểm kê"):::proc
+  D13[["D13 | Nhà cung cấp"]]:::store
+  D14[["D14 | Kho hàng"]]:::store
   KH -->|"Từ khóa, tiêu chí lọc"| P2_1
   P2_1 -->|"Thông tin hàng hóa, số lượng tồn"| KH
   D3 -->|"Dữ liệu hàng hóa hiển thị"| P2_1
@@ -122,30 +126,58 @@ flowchart LR
   P2_3 -->|"Danh sách khuyến mãi"| NV
   D4 -->|"Khuyến mãi hiện có"| P2_3
   P2_3 -->|"Khuyến mãi cập nhật"| D4
+  D14 -->|"Số lượng tồn hiển thị"| P2_1
+  D14 -->|"Tồn kho, giá mua của hàng hóa"| P2_2
+  NV -->|"Thông tin nhà cung cấp"| P2_4
+  P2_4 -->|"Danh sách nhà cung cấp"| NV
+  D13 -->|"Nhà cung cấp hiện có"| P2_4
+  P2_4 -->|"Nhà cung cấp cập nhật"| D13
+  D14 -->|"Lịch sử nhập theo nhà cung cấp"| P2_4
+  NV -->|"Phiếu nhập hàng, số lượng kiểm kê"| P2_5
+  P2_5 -->|"Tồn kho, giá mua, lịch sử nhập"| NV
+  D13 -->|"Nhà cung cấp đang hợp tác"| P2_5
+  D14 -->|"Dữ liệu tồn kho, phiếu nhập"| P2_5
+  P2_5 -->|"Tồn kho, giá mua, phiếu nhập mới"| D14
+  D3 -->|"Cách tính giá của biến thể"| P2_5
+  P2_5 -->|"Giá bán tính lại theo giá mua"| D3
   classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
   classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
   classDef store fill:#ffffff,stroke:#385723,color:#000
 ```
 
-Khách xem thông tin và số lượng tồn, tìm theo tên hoặc mã, lọc theo giá, danh mục, thương hiệu. Nhân viên bán hàng thêm, sửa, xóa sản phẩm (kèm biến thể dung tích, ảnh), thêm và sửa danh mục, sửa thương hiệu, xem mã khuyến mãi. Chỉ quản trị viên thêm, xóa thương hiệu, xóa danh mục và thêm, sửa, xóa mã khuyến mãi.
+Khách xem thông tin và số lượng tồn, tìm theo tên hoặc mã, lọc theo giá, danh mục, thương hiệu. Nhân viên bán hàng thêm, sửa, xóa sản phẩm (kèm biến thể dung tích, ảnh), thêm và sửa danh mục, sửa thương hiệu, xem mã khuyến mãi. Hàng hóa không lưu số lượng: số tồn nằm ở kho hàng (D14). Ở 2.4 nhân viên thêm, sửa, ngừng hoặc xóa nhà cung cấp (nhà cung cấp đã có hàng nhập thì không xóa được). Ở 2.5 nhân viên lập phiếu nhập (nhà cung cấp, số lượng, giá mua) làm tăng tồn và cập nhật giá mua gần nhất, hoặc kiểm kê để đặt lại số tồn; giá bán của biến thể tính theo phần trăm được tính lại theo công thức giá mua × (1 + phần trăm lãi), làm tròn tới đồng, còn giá nhập tay giữ nguyên và chỉ hiển thị dòng ghi chú lãi/lỗ. Chỉ quản trị viên thêm, xóa thương hiệu, xóa danh mục và thêm, sửa, xóa mã khuyến mãi.
 
 | STT | Nguồn | Đích | Dòng dữ liệu |
 |---|---|---|---|
 | 1 | E1 Khách hàng | 2.1 | Từ khóa, tiêu chí lọc |
 | 2 | 2.1 | E1 Khách hàng | Thông tin hàng hóa, số lượng tồn |
 | 3 | D3 Hàng hóa | 2.1 | Dữ liệu hàng hóa hiển thị |
-| 4 | E2 Nhân viên bán hàng | 2.2 | Hàng hóa cần thêm, sửa, xóa |
-| 5 | 2.2 | E2 Nhân viên bán hàng | Danh sách hàng hóa, tồn kho |
-| 6 | D3 Hàng hóa | 2.2 | Hàng hóa hiện có |
-| 7 | 2.2 | D3 Hàng hóa | Hàng hóa cập nhật |
-| 8 | E3 Quản trị viên | 2.2 | Thương hiệu cần thêm, xóa; danh mục cần xóa |
-| 9 | 2.2 | E3 Quản trị viên | Kết quả quản trị thương hiệu, danh mục |
-| 10 | E3 Quản trị viên | 2.3 | Thông tin khuyến mãi cần cập nhật |
-| 11 | 2.3 | E3 Quản trị viên | Kết quả cập nhật khuyến mãi |
-| 12 | E2 Nhân viên bán hàng | 2.3 | Yêu cầu xem khuyến mãi |
-| 13 | 2.3 | E2 Nhân viên bán hàng | Danh sách khuyến mãi |
-| 14 | D4 Khuyến mãi | 2.3 | Khuyến mãi hiện có |
-| 15 | 2.3 | D4 Khuyến mãi | Khuyến mãi cập nhật |
+| 4 | D14 Kho hàng | 2.1 | Số lượng tồn hiển thị |
+| 5 | E2 Nhân viên bán hàng | 2.2 | Hàng hóa cần thêm, sửa, xóa |
+| 6 | 2.2 | E2 Nhân viên bán hàng | Danh sách hàng hóa, tồn kho |
+| 7 | D3 Hàng hóa | 2.2 | Hàng hóa hiện có |
+| 8 | 2.2 | D3 Hàng hóa | Hàng hóa cập nhật |
+| 9 | E3 Quản trị viên | 2.2 | Thương hiệu cần thêm, xóa; danh mục cần xóa |
+| 10 | 2.2 | E3 Quản trị viên | Kết quả quản trị thương hiệu, danh mục |
+| 11 | D14 Kho hàng | 2.2 | Tồn kho, giá mua của hàng hóa |
+| 12 | E3 Quản trị viên | 2.3 | Thông tin khuyến mãi cần cập nhật |
+| 13 | 2.3 | E3 Quản trị viên | Kết quả cập nhật khuyến mãi |
+| 14 | E2 Nhân viên bán hàng | 2.3 | Yêu cầu xem khuyến mãi |
+| 15 | 2.3 | E2 Nhân viên bán hàng | Danh sách khuyến mãi |
+| 16 | D4 Khuyến mãi | 2.3 | Khuyến mãi hiện có |
+| 17 | 2.3 | D4 Khuyến mãi | Khuyến mãi cập nhật |
+| 18 | E2 Nhân viên bán hàng | 2.4 | Thông tin nhà cung cấp |
+| 19 | 2.4 | E2 Nhân viên bán hàng | Danh sách nhà cung cấp |
+| 20 | D13 Nhà cung cấp | 2.4 | Nhà cung cấp hiện có |
+| 21 | 2.4 | D13 Nhà cung cấp | Nhà cung cấp cập nhật |
+| 22 | D14 Kho hàng | 2.4 | Lịch sử nhập theo nhà cung cấp |
+| 23 | E2 Nhân viên bán hàng | 2.5 | Phiếu nhập hàng, số lượng kiểm kê |
+| 24 | 2.5 | E2 Nhân viên bán hàng | Tồn kho, giá mua, lịch sử nhập |
+| 25 | D13 Nhà cung cấp | 2.5 | Nhà cung cấp đang hợp tác |
+| 26 | D14 Kho hàng | 2.5 | Dữ liệu tồn kho, phiếu nhập |
+| 27 | 2.5 | D14 Kho hàng | Tồn kho, giá mua, phiếu nhập mới |
+| 28 | D3 Hàng hóa | 2.5 | Cách tính giá của biến thể |
+| 29 | 2.5 | D3 Hàng hóa | Giá bán tính lại theo giá mua |
 
 ## 6.3. Phân rã tiến trình 3.0 – Đặt hàng
 
@@ -161,16 +193,15 @@ flowchart LR
   D4[["D4 | Khuyến mãi"]]:::store
   P3_3("3.3<br/>Tạo đơn hàng"):::proc
   P5_1("5.1<br/>Khởi tạo thanh toán"):::proc
+  D14[["D14 | Kho hàng"]]:::store
   KH -->|"Yêu cầu cập nhật giỏ hàng, mua lại"| P3_1
   P3_1 -->|"Thông tin giỏ hàng"| KH
-  D3 -->|"Giá, tồn kho khi đặt"| P3_1
   D6 -->|"Dòng hàng của đơn cũ"| P3_1
   D5 -->|"Giỏ hàng hiện tại"| P3_1
   P3_1 -->|"Giỏ hàng cập nhật"| D5
   KH -->|"Thông tin đặt hàng"| P3_2
   P3_2 -->|"Thông báo lỗi đặt hàng"| KH
   D5 -->|"Dòng hàng đặt mua"| P3_2
-  D3 -->|"Giá, tồn kho khi đặt"| P3_2
   D1 -->|"Địa chỉ giao hàng đã lưu"| P3_2
   D4 -->|"Điều kiện khuyến mãi"| P3_2
   P3_2 -->|"Đơn đặt hợp lệ"| P3_3
@@ -179,33 +210,39 @@ flowchart LR
   P3_3 -->|"Xóa giỏ hàng đã đặt"| D5
   P3_3 -->|"Xác nhận đặt hàng"| KH
   P3_3 -->|"Yêu cầu khởi tạo thanh toán"| P5_1
+  D3 -->|"Giá bán khi đặt"| P3_1
+  D3 -->|"Giá bán khi đặt"| P3_2
+  D14 -->|"Tồn kho khi đặt"| P3_1
+  D14 -->|"Tồn kho khi đặt"| P3_2
   classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
   classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
   classDef store fill:#ffffff,stroke:#385723,color:#000
 ```
 
-3.2 chỉ **kiểm tra** tồn kho, giá và điều kiện khuyến mãi, không ghi vào D3. 3.3 tạo đơn ở trạng thái chờ duyệt, ghi nhận lượt dùng khuyến mãi, xóa giỏ và yêu cầu khởi tạo thanh toán. **Đặt hàng không làm giảm tồn kho.**
+3.2 chỉ **kiểm tra** tồn kho (D14), giá (D3) và điều kiện khuyến mãi, không ghi vào kho. 3.3 tạo đơn ở trạng thái chờ duyệt, ghi nhận lượt dùng khuyến mãi, xóa giỏ và yêu cầu khởi tạo thanh toán. **Đặt hàng không làm giảm tồn kho.**
 
 | STT | Nguồn | Đích | Dòng dữ liệu |
 |---|---|---|---|
 | 1 | E1 Khách hàng | 3.1 | Yêu cầu cập nhật giỏ hàng, mua lại |
 | 2 | 3.1 | E1 Khách hàng | Thông tin giỏ hàng |
-| 3 | D3 Hàng hóa | 3.1 | Giá, tồn kho khi đặt |
-| 4 | D6 Đơn hàng | 3.1 | Dòng hàng của đơn cũ |
-| 5 | D5 Giỏ hàng | 3.1 | Giỏ hàng hiện tại |
-| 6 | 3.1 | D5 Giỏ hàng | Giỏ hàng cập nhật |
-| 7 | E1 Khách hàng | 3.2 | Thông tin đặt hàng |
-| 8 | 3.2 | E1 Khách hàng | Thông báo lỗi đặt hàng |
-| 9 | D5 Giỏ hàng | 3.2 | Dòng hàng đặt mua |
-| 10 | D3 Hàng hóa | 3.2 | Giá, tồn kho khi đặt |
+| 3 | D6 Đơn hàng | 3.1 | Dòng hàng của đơn cũ |
+| 4 | D5 Giỏ hàng | 3.1 | Giỏ hàng hiện tại |
+| 5 | 3.1 | D5 Giỏ hàng | Giỏ hàng cập nhật |
+| 6 | D3 Hàng hóa | 3.1 | Giá bán khi đặt |
+| 7 | D14 Kho hàng | 3.1 | Tồn kho khi đặt |
+| 8 | E1 Khách hàng | 3.2 | Thông tin đặt hàng |
+| 9 | 3.2 | E1 Khách hàng | Thông báo lỗi đặt hàng |
+| 10 | D5 Giỏ hàng | 3.2 | Dòng hàng đặt mua |
 | 11 | D1 Người dùng | 3.2 | Địa chỉ giao hàng đã lưu |
 | 12 | D4 Khuyến mãi | 3.2 | Điều kiện khuyến mãi |
 | 13 | 3.2 | 3.3 | Đơn đặt hợp lệ |
-| 14 | 3.3 | D6 Đơn hàng | Đơn hàng mới chờ duyệt |
-| 15 | 3.3 | D4 Khuyến mãi | Lượt sử dụng khuyến mãi |
-| 16 | 3.3 | D5 Giỏ hàng | Xóa giỏ hàng đã đặt |
-| 17 | 3.3 | E1 Khách hàng | Xác nhận đặt hàng |
-| 18 | 3.3 | 5.1 | Yêu cầu khởi tạo thanh toán |
+| 14 | D3 Hàng hóa | 3.2 | Giá bán khi đặt |
+| 15 | D14 Kho hàng | 3.2 | Tồn kho khi đặt |
+| 16 | 3.3 | D6 Đơn hàng | Đơn hàng mới chờ duyệt |
+| 17 | 3.3 | D4 Khuyến mãi | Lượt sử dụng khuyến mãi |
+| 18 | 3.3 | D5 Giỏ hàng | Xóa giỏ hàng đã đặt |
+| 19 | 3.3 | E1 Khách hàng | Xác nhận đặt hàng |
+| 20 | 3.3 | 5.1 | Yêu cầu khởi tạo thanh toán |
 
 ## 6.4. Phân rã tiến trình 4.0 – Xử lý đơn hàng
 
@@ -216,13 +253,13 @@ flowchart LR
   NV["E2<br/>Nhân viên bán hàng"]:::ent
   D6[["D6 | Đơn hàng"]]:::store
   P4_2("4.2<br/>Duyệt đơn hàng"):::proc
-  D3[["D3 | Hàng hóa"]]:::store
   P6_1("6.1<br/>Lập hóa đơn"):::proc
   P4_3("4.3<br/>Hủy đơn hàng"):::proc
   P6_2("6.2<br/>Hủy hóa đơn"):::proc
   P4_4("4.4<br/>Cập nhật<br/>trạng thái giao hàng"):::proc
   P5_2("5.2<br/>Tiếp nhận kết quả<br/>từ cổng thanh toán"):::proc
   P5_3("5.3<br/>Xác nhận chuyển khoản,<br/>hoàn tiền, tra cứu"):::proc
+  D14[["D14 | Kho hàng"]]:::store
   KH -->|"Yêu cầu xem đơn của tôi"| P4_1
   P4_1 -->|"Thông tin, trạng thái đơn hàng"| KH
   NV -->|"Tiêu chí tra cứu đơn"| P4_1
@@ -231,8 +268,6 @@ flowchart LR
   NV -->|"Yêu cầu duyệt đơn"| P4_2
   P4_2 -->|"Kết quả duyệt đơn"| NV
   D6 -->|"Dữ liệu đơn hàng"| P4_2
-  D3 -->|"Số lượng tồn khi duyệt"| P4_2
-  P4_2 -->|"Tồn kho đã trừ"| D3
   P4_2 -->|"Trạng thái, lịch sử đơn"| D6
   P4_2 -->|"Yêu cầu lập hóa đơn"| P6_1
   KH -->|"Yêu cầu hủy đơn của khách"| P4_3
@@ -240,7 +275,6 @@ flowchart LR
   NV -->|"Yêu cầu hủy đơn của nhân viên"| P4_3
   P4_3 -->|"Kết quả hủy đơn cho nhân viên"| NV
   D6 -->|"Dữ liệu đơn hàng"| P4_3
-  P4_3 -->|"Tồn kho hoàn lại"| D3
   P4_3 -->|"Trạng thái, lịch sử đơn"| D6
   P4_3 -->|"Yêu cầu hủy hóa đơn"| P6_2
   NV -->|"Trạng thái giao hàng"| P4_4
@@ -249,6 +283,9 @@ flowchart LR
   P4_4 -->|"Trạng thái, lịch sử đơn"| D6
   P5_2 -->|"Yêu cầu duyệt tự động đơn đã thanh toán"| P4_2
   P5_3 -->|"Yêu cầu duyệt tự động đơn đã thanh toán"| P4_2
+  D14 -->|"Số lượng tồn khi duyệt"| P4_2
+  P4_2 -->|"Tồn kho đã trừ"| D14
+  P4_3 -->|"Tồn kho hoàn lại"| D14
   classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
   classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
   classDef store fill:#ffffff,stroke:#385723,color:#000
@@ -266,24 +303,24 @@ flowchart LR
 | 6 | E2 Nhân viên bán hàng | 4.2 | Yêu cầu duyệt đơn |
 | 7 | 4.2 | E2 Nhân viên bán hàng | Kết quả duyệt đơn |
 | 8 | D6 Đơn hàng | 4.2 | Dữ liệu đơn hàng |
-| 9 | D3 Hàng hóa | 4.2 | Số lượng tồn khi duyệt |
-| 10 | 4.2 | D3 Hàng hóa | Tồn kho đã trừ |
-| 11 | 4.2 | D6 Đơn hàng | Trạng thái, lịch sử đơn |
-| 12 | 4.2 | 6.1 | Yêu cầu lập hóa đơn |
-| 13 | E1 Khách hàng | 4.3 | Yêu cầu hủy đơn của khách |
-| 14 | 4.3 | E1 Khách hàng | Kết quả hủy đơn cho khách |
-| 15 | E2 Nhân viên bán hàng | 4.3 | Yêu cầu hủy đơn của nhân viên |
-| 16 | 4.3 | E2 Nhân viên bán hàng | Kết quả hủy đơn cho nhân viên |
-| 17 | D6 Đơn hàng | 4.3 | Dữ liệu đơn hàng |
-| 18 | 4.3 | D3 Hàng hóa | Tồn kho hoàn lại |
-| 19 | 4.3 | D6 Đơn hàng | Trạng thái, lịch sử đơn |
-| 20 | 4.3 | 6.2 | Yêu cầu hủy hóa đơn |
-| 21 | E2 Nhân viên bán hàng | 4.4 | Trạng thái giao hàng |
-| 22 | 4.4 | E2 Nhân viên bán hàng | Kết quả cập nhật trạng thái |
-| 23 | D6 Đơn hàng | 4.4 | Dữ liệu đơn hàng |
-| 24 | 4.4 | D6 Đơn hàng | Trạng thái, lịch sử đơn |
-| 25 | 5.2 | 4.2 | Yêu cầu duyệt tự động đơn đã thanh toán |
-| 26 | 5.3 | 4.2 | Yêu cầu duyệt tự động đơn đã thanh toán |
+| 9 | 4.2 | D6 Đơn hàng | Trạng thái, lịch sử đơn |
+| 10 | 4.2 | 6.1 | Yêu cầu lập hóa đơn |
+| 11 | E1 Khách hàng | 4.3 | Yêu cầu hủy đơn của khách |
+| 12 | 4.3 | E1 Khách hàng | Kết quả hủy đơn cho khách |
+| 13 | E2 Nhân viên bán hàng | 4.3 | Yêu cầu hủy đơn của nhân viên |
+| 14 | 4.3 | E2 Nhân viên bán hàng | Kết quả hủy đơn cho nhân viên |
+| 15 | D6 Đơn hàng | 4.3 | Dữ liệu đơn hàng |
+| 16 | 4.3 | D6 Đơn hàng | Trạng thái, lịch sử đơn |
+| 17 | 4.3 | 6.2 | Yêu cầu hủy hóa đơn |
+| 18 | 4.3 | D14 Kho hàng | Tồn kho hoàn lại |
+| 19 | E2 Nhân viên bán hàng | 4.4 | Trạng thái giao hàng |
+| 20 | 4.4 | E2 Nhân viên bán hàng | Kết quả cập nhật trạng thái |
+| 21 | D6 Đơn hàng | 4.4 | Dữ liệu đơn hàng |
+| 22 | 4.4 | D6 Đơn hàng | Trạng thái, lịch sử đơn |
+| 23 | 5.2 | 4.2 | Yêu cầu duyệt tự động đơn đã thanh toán |
+| 24 | 5.3 | 4.2 | Yêu cầu duyệt tự động đơn đã thanh toán |
+| 25 | D14 Kho hàng | 4.2 | Số lượng tồn khi duyệt |
+| 26 | 4.2 | D14 Kho hàng | Tồn kho đã trừ |
 
 ## 6.5. Phân rã tiến trình 5.0 – Thanh toán
 
@@ -408,7 +445,7 @@ flowchart LR
   D6[["D6 | Đơn hàng"]]:::store
   P7_2("7.2<br/>Thống kê<br/>hàng bán chạy"):::proc
   P7_3("7.3<br/>Thống kê<br/>tồn kho"):::proc
-  D3[["D3 | Hàng hóa"]]:::store
+  D14[["D14 | Kho hàng"]]:::store
   NV -->|"Kỳ báo cáo doanh thu"| P7_1
   P7_1 -->|"Báo cáo doanh thu"| NV
   D6 -->|"Đơn, dòng hàng trong kỳ"| P7_1
@@ -417,7 +454,7 @@ flowchart LR
   D6 -->|"Đơn, dòng hàng trong kỳ"| P7_2
   NV -->|"Yêu cầu thống kê tồn kho"| P7_3
   P7_3 -->|"Thống kê tồn kho"| NV
-  D3 -->|"Số liệu tồn kho"| P7_3
+  D14 -->|"Số liệu tồn kho"| P7_3
   classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
   classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
   classDef store fill:#ffffff,stroke:#385723,color:#000
@@ -435,7 +472,7 @@ Nhân viên chọn khoảng ngày (tối đa 5 năm), kể cả trọn một th�
 | 6 | D6 Đơn hàng | 7.2 | Đơn, dòng hàng trong kỳ |
 | 7 | E2 Nhân viên bán hàng | 7.3 | Yêu cầu thống kê tồn kho |
 | 8 | 7.3 | E2 Nhân viên bán hàng | Thống kê tồn kho |
-| 9 | D3 Hàng hóa | 7.3 | Số liệu tồn kho |
+| 9 | D14 Kho hàng | 7.3 | Số liệu tồn kho |
 
 ## 6.8. Phân rã tiến trình 8.0 – Chăm sóc khách hàng
 

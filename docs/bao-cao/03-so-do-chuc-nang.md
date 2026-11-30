@@ -14,12 +14,14 @@ flowchart LR
   R --> F1["1.0 Quản trị tài khoản và hệ thống"]
   F1 --> F1_1["1.1 Đăng ký, xác thực"]
   F1 --> F1_2["1.2 Quản lý hồ sơ và địa chỉ"]
-  F1 --> F1_3["1.3 Quản lý người dùng, phân quyền"]
+  F1 --> F1_3["1.3 Quản lý người dùng, vai trò, phân quyền"]
   F1 --> F1_4["1.4 Quản lý cấu hình hệ thống"]
   R --> F2["2.0 Quản lý hàng hóa và khuyến mãi"]
   F2 --> F2_1["2.1 Tra cứu, tìm kiếm, lọc hàng hóa"]
   F2 --> F2_2["2.2 Thêm, sửa, xóa hàng hóa"]
   F2 --> F2_3["2.3 Quản lý khuyến mãi"]
+  F2 --> F2_4["2.4 Quản lý nhà cung cấp"]
+  F2 --> F2_5["2.5 Nhập kho, kiểm kê"]
   R --> F3["3.0 Đặt hàng"]
   F3 --> F3_1["3.1 Quản lý giỏ hàng"]
   F3 --> F3_2["3.2 Kiểm tra thông tin đặt hàng"]
@@ -66,6 +68,8 @@ flowchart LR
 | 2.1 | Quản lý hàng hóa và khuyến mãi | Tra cứu, tìm kiếm, lọc hàng hóa | Khách hàng |
 | 2.2 | Quản lý hàng hóa và khuyến mãi | Thêm, sửa, xóa hàng hóa | Nhân viên bán hàng, Quản trị viên |
 | 2.3 | Quản lý hàng hóa và khuyến mãi | Quản lý khuyến mãi | Nhân viên bán hàng, Quản trị viên |
+| 2.4 | Quản lý hàng hóa và khuyến mãi | Quản lý nhà cung cấp | Nhân viên bán hàng, Quản trị viên |
+| 2.5 | Quản lý hàng hóa và khuyến mãi | Nhập kho, kiểm kê | Nhân viên bán hàng, Quản trị viên |
 | 3.1 | Đặt hàng | Quản lý giỏ hàng | Khách hàng |
 | 3.2 | Đặt hàng | Kiểm tra thông tin đặt hàng | Khách hàng |
 | 3.3 | Đặt hàng | Tạo đơn hàng | Khách hàng |
