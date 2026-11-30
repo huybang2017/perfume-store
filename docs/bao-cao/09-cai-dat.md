@@ -1,6 +1,6 @@
 # 9. Phương án cài đặt và hướng dẫn cài đặt
 
-> Các bước ở mục 9.4 đã được chạy thử ngày 30/11/2026 trên một bản clone mới, Windows 11, Node.js 24, pnpm 11, PostgreSQL 16 trong Docker (dùng tên container và cổng riêng để không đụng dữ liệu sẵn có). **Chưa thử** trên máy hoàn toàn mới và với PostgreSQL cài trực tiếp.
+Các bước ở mục 9.4 đã được chạy thử ngày 30/11/2026 trên một bản clone mới, Windows 11, Node.js 24, pnpm 11, PostgreSQL 16 trong Docker (dùng tên container và cổng riêng để không đụng dữ liệu sẵn có). **Chưa thử** trên máy hoàn toàn mới và với PostgreSQL cài trực tiếp.
 
 ## 9.1. Kiến trúc cài đặt
 
@@ -97,7 +97,7 @@ Tệp mẫu dùng được ngay với Docker ở bước 1.
 | `JWT_SECRET` | Bắt buộc, ít nhất 32 ký tự; đổi khi triển khai thật |
 | `FRONTEND_URL` | Bắt buộc, `http://localhost:3000` khi chạy máy cá nhân |
 | `CLOUDINARY_*` | Bắt buộc **không được để trống**. Giá trị mẫu là giả: ứng dụng chạy được, chỉ tải ảnh lên bị lỗi |
-| `VNPAY_*`, `MOMO_*` | Tùy chọn; để trống thì thanh toán chạy ở chế độ giả lập. Xem `docs/PAYMENT_STAGING.md` (tệp đó còn mô tả việc trừ kho khi tạo đơn, theo thiết kế cũ) |
+| `VNPAY_*`, `MOMO_*` | Tùy chọn; để trống thì thanh toán chạy ở chế độ giả lập. Xem `docs/PAYMENT_STAGING.md` |
 | `SMTP_*`, `STRIPE_*` | Tùy chọn |
 | `BANK_NAME`, `BANK_ACCOUNT`, `BANK_HOLDER` | Thông tin hiển thị khi chọn chuyển khoản |
 

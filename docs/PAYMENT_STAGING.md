@@ -1,6 +1,6 @@
 # Staging: VNPay & MoMo
 
-Hướng dẫn kiểm thử thanh toán với credential sandbox thật.
+Hướng dẫn kiểm thử thanh toán với credential sandbox. **Luồng với cổng sandbox thật chưa được chạy thử trong đồ án này**; mới chạy chế độ giả lập (mục 3).
 
 ## 1. Biến môi trường (backend/.env)
 
@@ -23,39 +23,49 @@ MOMO_RETURN_URL=https://your-staging-domain.com/thanh-toan/ket-qua
 MOMO_IPN_URL=https://your-api-domain.com/api/v1/payments/momo/ipn
 ```
 
-**Lưu ý IPN:** Gateway gọi IPN từ internet. `localhost` không nhận được IPN — dùng ngrok/cloudflare tunnel hoặc deploy staging có URL công khai.
+**Lưu ý IPN:** cổng gọi IPN từ internet. `localhost` không nhận được IPN: dùng tunnel hoặc staging có URL công khai.
 
-## 2. Luồng kiểm thử
+## 2. Đơn hàng, tồn kho và duyệt đơn
 
-1. Chạy migration & seed: `npm run db:migrate-account --prefix backend`, `npm run db:seed --prefix backend`
-2. Đăng nhập khách hàng → thêm sản phẩm (có biến thể) → checkout
-3. Chọn **VNPay** hoặc **MoMo** → `POST /payments/checkout`
-4. Redirect sang cổng sandbox → thanh toán thẻ test the gateway cung cấp
-5. Kiểm tra redirect về `/thanh-toan/ket-qua?...`
-6. Admin: `/admin/payments` — trạng thái `paid` sau IPN thành công
+- **Đặt hàng chỉ kiểm tra tồn kho, không trừ kho.** Đơn mới ở trạng thái `pending`.
+- Kho bị trừ khi đơn được **duyệt**. Việc duyệt cũng lập hóa đơn.
+- Khi cổng báo thành công, hoặc nhân viên xác nhận đã nhận chuyển khoản, đơn đang `pending` được **duyệt tự động** (hóa đơn không ghi người lập với cổng thanh toán; ghi tên nhân viên với chuyển khoản). Nếu không đủ tồn, đơn không được duyệt tự động và phải xử lý thủ công.
+- Hủy đơn đã duyệt thì hàng được trả về kho và hóa đơn bị đánh dấu hủy. Tiền không tự hoàn.
 
-## 3. Dev không có credential
+> **Cần nhóm xác nhận với giảng viên:** đề bài yêu cầu nhân viên bán hàng duyệt đơn; việc tự duyệt sau khi thanh toán là hành vi được giữ nguyên có chủ ý, chưa được giảng viên xác nhận.
 
-Khi `VNPAY_TMN_CODE` / `MOMO_PARTNER_CODE` trống, checkout online trả lỗi cấu hình. Trong **non-production** có thể dùng:
+## 3. Dev không có credential (chế độ giả lập)
+
+Khi chưa cấu hình khóa VNPay hoặc MoMo, đặt hàng bằng phương thức đó chuyển đến trang `/thanh-toan/ket-qua?...&demo=1`. Bấm **Xác nhận thanh toán demo**, trang gọi:
 
 ```http
 POST /api/v1/payments/demo-confirm/:orderId
-Authorization: Bearer <admin_token>
+Authorization: Bearer <token của khách đã đặt đơn>
 ```
 
-để mô phỏng thanh toán thành công (chỉ development).
+- Chỉ chủ đơn gọi được; chỉ nhận đơn VNPay/MoMo khi cổng tương ứng chưa cấu hình.
+- Bị tắt khi `NODE_ENV=production`.
+- Vì gọi thành công làm đơn tự duyệt và trừ kho, **không** để chế độ này trên môi trường có người dùng thật.
 
-## 4. Checklist staging
+## 4. Luồng kiểm thử với sandbox
+
+1. Tạo CSDL rỗng và nạp dữ liệu theo `readme.txt`.
+2. Đăng nhập khách hàng, thêm sản phẩm (chọn dung tích), đặt hàng.
+3. Chọn **VNPay** hoặc **MoMo**; trình duyệt chuyển sang cổng sandbox.
+4. Thanh toán bằng thông tin thử do cổng cung cấp.
+5. Kiểm tra trang quay về `/thanh-toan/ket-qua`.
+6. Nhân viên mở `/staff/payments`, `/staff/orders`, `/staff/invoices` để đối chiếu.
+
+## 5. Checklist staging
 
 - [ ] Return URL khớp domain frontend staging
-- [ ] IPN URL public, HTTPS, trỏ đúng `/api/v1/payments/vnpay/ipn` và `/momo/ipn`
-- [ ] Đồng hồ server đúng (VNPay kiểm tra `vnp_CreateDate`)
-- [ ] Đơn hàng `pending`, tồn kho đã trừ khi tạo đơn
-- [ ] Sau IPN: `payment_status=paid`, email (nếu bật SMTP)
+- [ ] IPN URL công khai, HTTPS, trỏ đúng `/api/v1/payments/vnpay/ipn` và `/momo/ipn`
+- [ ] Đồng hồ máy chủ đúng (VNPay kiểm tra `vnp_CreateDate`)
+- [ ] Sau khi đặt: đơn `pending`, tồn kho **chưa** đổi
+- [ ] Sau IPN thành công: thanh toán `PAID`, đơn `confirmed`, tồn kho giảm đúng một lần, có một hóa đơn
+- [ ] Gửi lại IPN: tồn kho không giảm thêm
+- [ ] IPN thất bại: đơn và tồn kho xử lý đúng
 
-## 5. Thẻ test (tham khảo tài liệu gateway)
+## 6. Thẻ thử
 
-- **VNPay sandbox:** dùng thông tin thẻ test trên portal sandbox VNPay.
-- **MoMo test:** dùng app ví test / số điện thoại test từ MoMo Developer.
-
-Cập nhật credential theo tài liệu mới nhất của từng cổng.
+Dùng thông tin thử mới nhất trong tài liệu của VNPay Sandbox và MoMo Developer.

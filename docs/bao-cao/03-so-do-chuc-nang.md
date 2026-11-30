@@ -4,6 +4,10 @@ Sơ đồ phân rã chức năng dùng cùng cách đánh số với các sơ đ
 
 ## 3.1. Sơ đồ phân rã chức năng
 
+Sơ đồ được chia thành hai hình cho dễ đọc; cả hai cùng xuất phát từ chức năng gốc 0.
+
+### Nhóm chức năng 1.0 – 4.0
+
 ```mermaid
 flowchart LR
   R["0. Hệ thống bán nước hoa trực tuyến"]
@@ -25,6 +29,13 @@ flowchart LR
   F4 --> F4_2["4.2 Duyệt đơn hàng"]
   F4 --> F4_3["4.3 Hủy đơn hàng"]
   F4 --> F4_4["4.4 Cập nhật trạng thái giao hàng"]
+```
+
+### Nhóm chức năng 5.0 – 8.0
+
+```mermaid
+flowchart LR
+  R["0. Hệ thống bán nước hoa trực tuyến"]
   R --> F5["5.0 Thanh toán"]
   F5 --> F5_1["5.1 Khởi tạo thanh toán"]
   F5 --> F5_2["5.2 Tiếp nhận kết quả từ cổng thanh toán"]
