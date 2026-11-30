@@ -120,7 +120,7 @@ CÁCH B - Tạo bảng bằng migration, rồi nạp dữ liệu bằng seed
   Khách hàng       khach3@perfume.test       Customer@123
   Khách hàng       khach4@perfume.test       Customer@123
 
-  Đăng nhập tại http://localhost:3000. Khu quản trị: /admin.
+  Đăng nhập tại http://localhost:3000/auth/login. Khu quản trị: /admin.
   Khu nhân viên bán hàng: /staff.
 
 --------------------------------------------------------------------
