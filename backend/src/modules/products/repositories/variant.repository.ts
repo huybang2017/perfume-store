@@ -275,13 +275,36 @@ export class VariantRepository extends BaseRepository {
         .where(eq(productVariants.productId, productId));
 
       const existingIds = existingVariants.map((v) => v.id);
+
+      // A variant that is still in the form keeps its row: deleting and
+      // re-inserting it would cascade to carts and unlink it from past orders.
+      const keptIds = new Set<string>();
+      const rows = variantInputs.map((input) => {
+        const keep =
+          !!input.id &&
+          existingIds.includes(input.id) &&
+          !keptIds.has(input.id);
+        if (keep) keptIds.add(input.id!);
+        return { input, keep, variantId: keep ? input.id! : randomUUID() };
+      });
+
       if (existingIds.length) {
         await tx
           .delete(variantOptionValues)
           .where(inArray(variantOptionValues.variantId, existingIds));
-        await tx
-          .delete(productVariants)
-          .where(eq(productVariants.productId, productId));
+        const removedIds = existingIds.filter((id) => !keptIds.has(id));
+        if (removedIds.length) {
+          await tx
+            .delete(productVariants)
+            .where(inArray(productVariants.id, removedIds));
+        }
+        // Park the SKUs so two kept variants can swap them
+        for (const id of keptIds) {
+          await tx
+            .update(productVariants)
+            .set({ sku: `tmp-${id}` })
+            .where(eq(productVariants.id, id));
+        }
       }
 
       const oldOptions = await tx
@@ -327,12 +350,9 @@ export class VariantRepository extends BaseRepository {
         }
       }
 
-      for (const v of variantInputs) {
-        const variantId = v.id ?? randomUUID();
+      for (const { input: v, keep, variantId } of rows) {
         const { imageUrl, extraImageUrls } = resolveVariantImageInput(v);
-        await tx.insert(productVariants).values({
-          id: variantId,
-          productId,
+        const data = {
           sku: v.sku,
           price: String(v.price),
           comparePrice: v.comparePrice ? String(v.comparePrice) : null,
@@ -340,7 +360,17 @@ export class VariantRepository extends BaseRepository {
           weight: v.weight != null ? String(v.weight) : null,
           isActive: v.isActive ?? true,
           imageUrl,
-        });
+        };
+        if (keep) {
+          await tx
+            .update(productVariants)
+            .set(data)
+            .where(eq(productVariants.id, variantId));
+        } else {
+          await tx
+            .insert(productVariants)
+            .values({ id: variantId, productId, ...data });
+        }
 
         let linkedCount = 0;
         for (const [optName, optVal] of Object.entries(v.optionValues ?? {})) {

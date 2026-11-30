@@ -1,8 +1,6 @@
 # 7. Thiết kế cơ sở dữ liệu
 
-Hệ quản trị CSDL: **PostgreSQL** (bản 16 trong Docker Compose). Lược đồ khai báo bằng Drizzle ORM tại `backend/src/database/schema/`. Tổng cộng **25 bảng**, trong đó `invoices` là bảng mới.
-
-> **Cần đối chiếu:** bảng `invoices` và cột `orders.stock_deducted` lấy từ mã đơn hàng, hóa đơn **đang phát triển, chưa commit** (xem ngày 29/11/2026). Các bảng còn lại lấy từ mã tại commit `1dc3e07`. Xem [checklist](99-checklist-doi-chieu.md).
+Hệ quản trị CSDL: **PostgreSQL** (bản 16 trong Docker Compose). Lược đồ khai báo bằng Drizzle ORM tại `backend/src/database/schema/`. Tổng cộng **25 bảng** và **33 khóa ngoại**.
 
 ## 7.1. Từ kho dữ liệu đến bảng
 
@@ -230,7 +228,7 @@ erDiagram
     numeric total
     json shipping_address
     text note
-    varchar voucher_code FK
+    varchar voucher_code
     varchar payment_method
     enum payment_status
     text cancel_reason
@@ -395,12 +393,63 @@ erDiagram
 ## 7.4. Quy ước và ràng buộc
 
 - **PK**: khóa chính, đều là chuỗi UUID do ứng dụng sinh. **UK**: giá trị duy nhất, được CSDL ràng buộc.
-- **FK trong tài liệu này là khóa ngoại logic.** Mã nguồn hiện không khai báo `references()`, nên CSDL không tự kiểm tra toàn vẹn tham chiếu; ứng dụng chịu trách nhiệm. `orders.voucher_code` tham chiếu `vouchers.code`.
-- `invoices` lưu bản chụp người mua, người duyệt và dòng hàng (cột `items` kiểu JSON) để hóa đơn không đổi sau khi lập; sau đó chỉ `status`, `voided_at`, `void_reason` được cập nhật. Mỗi đơn có tối đa một hóa đơn (`order_id` duy nhất).
-- `order_items` lưu lại tên, mã, giá tại thời điểm đặt để đơn cũ không đổi khi sản phẩm bị sửa hoặc xóa; vì vậy đây là dư thừa có chủ đích. `products.price`, `products.stock` cũng tồn tại song song với giá, tồn của biến thể; số liệu bán hàng lấy theo biến thể.
-- `chat_messages.sender_id` có thể là mã người dùng hoặc mã khách vãng lai nên không ghi là khóa ngoại.
+- **FK**: khóa ngoại được khai báo trong CSDL (33 khóa, liệt kê ở mục dưới).
+- Hai liên hệ **không** khai báo khóa ngoại:
+  - `orders.voucher_code` ghi lại mã khuyến mãi đã dùng (liên hệ logic với `vouchers.code`). Đây là bản chụp: quản trị viên vẫn xóa được mã cũ và đơn vẫn giữ nguyên. `invoices.voucher_code` cũng vậy.
+  - `chat_messages.sender_id` có thể là mã người dùng, mã khách vãng lai hoặc `system-auto-reply` (tin trả lời tự động).
+- `invoices` lưu bản chụp người mua, người duyệt và dòng hàng (cột `items` kiểu JSON) để hóa đơn không đổi sau khi lập; sau đó ứng dụng chỉ cập nhật `status`, `voided_at`, `void_reason`. Mã sản phẩm, biến thể trong `items` không phải khóa ngoại. Ngoại lệ duy nhất: khi tài khoản người duyệt bị xóa, CSDL đặt `issued_by` về trống, còn `issued_by_name` giữ nguyên.
+- `order_items` lưu lại tên, mã, giá tại thời điểm đặt để đơn cũ không đổi khi sản phẩm bị sửa; vì vậy đây là dư thừa có chủ đích. `products.price`, `products.stock` cũng tồn tại song song với giá, tồn của biến thể; số liệu bán hàng lấy theo biến thể.
 - Các ràng buộc nghiệp vụ như số lượng không âm, số sao 1–5 được kiểm tra ở ứng dụng, không khai báo ở CSDL.
 - Cột "Mặc định" ghi giá trị mặc định khai báo trong lược đồ; `updated_at` được ứng dụng cập nhật khi sửa bản ghi.
+- Cột thời gian lưu giờ UTC (CSDL đặt múi giờ UTC); giao diện và báo cáo tính ngày theo giờ Việt Nam.
+
+### Khóa ngoại và quy tắc khi xóa
+
+- **CASCADE**: bản ghi con thuộc hẳn về bản ghi cha nên bị xóa cùng.
+- **SET NULL**: bản ghi con được giữ, cột tham chiếu để trống.
+- **RESTRICT**: CSDL từ chối xóa bản ghi cha khi còn bản ghi con; dùng cho dữ liệu lịch sử bán hàng.
+
+| Cột | Tham chiếu | Khi xóa |
+|---|---|---|
+| `categories.parent_id` | `categories.id` | SET NULL |
+| `products.category_id` | `categories.id` | SET NULL |
+| `products.brand_id` | `brands.id` | SET NULL |
+| `product_variants.product_id` | `products.id` | CASCADE |
+| `product_options.product_id` | `products.id` | CASCADE |
+| `product_option_values.option_id` | `product_options.id` | CASCADE |
+| `variant_option_values.variant_id` | `product_variants.id` | CASCADE |
+| `variant_option_values.option_value_id` | `product_option_values.id` | CASCADE |
+| `product_images.product_id` | `products.id` | CASCADE |
+| `product_images.variant_id` | `product_variants.id` | CASCADE |
+| `user_addresses.user_id` | `users.id` | CASCADE |
+| `refresh_tokens.user_id` | `users.id` | CASCADE |
+| `carts.user_id` | `users.id` | CASCADE |
+| `cart_items.cart_id` | `carts.id` | CASCADE |
+| `cart_items.product_id` | `products.id` | CASCADE |
+| `cart_items.variant_id` | `product_variants.id` | CASCADE |
+| `orders.user_id` | `users.id` | RESTRICT |
+| `order_items.order_id` | `orders.id` | CASCADE |
+| `order_items.product_id` | `products.id` | RESTRICT |
+| `order_items.variant_id` | `product_variants.id` | SET NULL |
+| `order_status_history.order_id` | `orders.id` | CASCADE |
+| `payments.order_id` | `orders.id` | RESTRICT |
+| `payment_history.payment_id` | `payments.id` | CASCADE |
+| `invoices.order_id` | `orders.id` | RESTRICT |
+| `invoices.customer_id` | `users.id` | RESTRICT |
+| `invoices.issued_by` | `users.id` | SET NULL |
+| `reviews.product_id` | `products.id` | CASCADE |
+| `reviews.user_id` | `users.id` | RESTRICT |
+| `notifications.user_id` | `users.id` | CASCADE |
+| `conversations.customer_id` | `users.id` | CASCADE |
+| `conversations.assigned_staff_id` | `users.id` | SET NULL |
+| `chat_messages.conversation_id` | `conversations.id` | CASCADE |
+| `chat_messages.product_id` | `products.id` | SET NULL |
+
+Ứng dụng xử lý trước để người dùng không gặp lỗi của CSDL:
+
+- **Xóa người dùng:** tài khoản đã có đơn hàng, đánh giá hoặc tin nhắn chỉ bị vô hiệu hóa.
+- **Xóa sản phẩm:** sản phẩm đã có trong đơn hàng chỉ chuyển sang trạng thái lưu trữ (`archived`); sản phẩm chưa có đơn mới bị xóa cùng biến thể, ảnh, đánh giá.
+- **Sửa sản phẩm:** biến thể còn trong biểu mẫu giữ nguyên mã nên giỏ hàng và đơn cũ không mất liên kết. Biến thể bị bỏ thì dòng đơn cũ có `variant_id` trống nhưng còn tên và SKU; đơn chờ duyệt chứa dòng này không duyệt được (coi như hết hàng), và khi hủy đơn đã duyệt thì phần hàng đó không được hoàn vào kho.
 
 ## 7.5. Mô tả bảng và thuộc tính
 
@@ -606,7 +655,7 @@ Ràng buộc duy nhất trên cặp (`variant_id`, `option_value_id`).
 | `total` | numeric(12,2) |  | Có |  | Tổng thanh toán |
 | `shipping_address` | json |  | Không |  | Thông tin người nhận và địa chỉ tại thời điểm đặt |
 | `note` | text |  | Không |  | Ghi chú của khách |
-| `voucher_code` | varchar(50) | FK → vouchers.code | Không |  | Mã khuyến mãi đã dùng |
+| `voucher_code` | varchar(50) |  | Không |  | Mã khuyến mãi đã dùng (bản chụp, không có khóa ngoại) |
 | `payment_method` | varchar(50) |  | Không | 'cod' | Phương thức: cod, bank_transfer, vnpay, momo |
 | `payment_status` | enum: unpaid, pending, processing, paid, failed, cancelled, refunded |  | Có | 'unpaid' | Trạng thái thanh toán của đơn |
 | `cancel_reason` | text |  | Không |  | Lý do hủy |
@@ -755,4 +804,9 @@ Ràng buộc duy nhất trên cặp (`variant_id`, `option_value_id`).
 
 ## 7.6. Script SQL
 
-Đề bài yêu cầu nộp script SQL. Tệp `.sql` trong `backend/src/database/migrations/` hiện bị `.gitignore` loại khỏi kho mã. Cách xuất lược đồ và dữ liệu xem [mục 9.6](09-cai-dat.md#96-xuất-script-sql-để-nộp).
+| Tệp | Nội dung |
+|---|---|
+| `database/perfume_store.sql` | **Tệp nộp:** cấu trúc đầy đủ (25 bảng, kiểu enum, khóa, ràng buộc) và dữ liệu demo cho mọi bảng |
+| `backend/src/database/migrations/0000_init.sql` | Chỉ cấu trúc; lệnh `db:migrate` dùng tệp này |
+
+Cả hai chỉ chạy trên CSDL rỗng. Cách nạp xem [mục 9.4](09-cai-dat.md#94-hướng-dẫn-cài-đặt-windows-powershell), cách xuất lại xem [mục 9.6](09-cai-dat.md#96-xuất-lại-script-sql).

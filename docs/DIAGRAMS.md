@@ -6,7 +6,7 @@ Các sơ đồ mô tả **thiết kế mục tiêu**: duyệt đơn mới trừ 
 
 ## 1. ERD toàn hệ thống
 
-Khóa ngoại (FK) trong hình là quan hệ logic: lược đồ Drizzle chưa khai báo ràng buộc khóa ngoại.
+Khóa ngoại (FK) trong hình được khai báo trong CSDL; quy tắc khi xóa xem [mục 7.4](bao-cao/07-thiet-ke-csdl.md). Riêng liên hệ mã khuyến mãi – đơn hàng chỉ là quan hệ logic.
 
 ```mermaid
 erDiagram
@@ -145,7 +145,7 @@ erDiagram
     numeric total
     json shipping_address
     text note
-    varchar voucher_code FK
+    varchar voucher_code
     varchar payment_method
     enum payment_status
     text cancel_reason

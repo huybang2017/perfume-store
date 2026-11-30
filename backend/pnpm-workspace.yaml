@@ -1,0 +1,11 @@
+# Packages allowed to run install scripts (pnpm 11 uses allowBuilds, pnpm 10
+# uses onlyBuiltDependencies). Without this a fresh install stops with an error.
+allowBuilds:
+  '@scarf/scarf': false
+  bcrypt: true
+  esbuild: true
+  unrs-resolver: true
+onlyBuiltDependencies:
+  - bcrypt
+  - esbuild
+  - unrs-resolver

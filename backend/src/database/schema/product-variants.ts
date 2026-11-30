@@ -1,5 +1,6 @@
 import {
   boolean,
+  foreignKey,
   integer,
   numeric,
   pgTable,
@@ -7,12 +8,14 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { products } from './products';
 
 export const productVariants = pgTable(
   'product_variants',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
-    productId: varchar('product_id', { length: 36 }).notNull(),
+    productId: varchar('product_id', { length: 36 }).notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
     sku: varchar('sku', { length: 100 }).notNull(),
     price: numeric('price', { precision: 12, scale: 2 }).notNull(),
     comparePrice: numeric('compare_price', { precision: 12, scale: 2 }),
@@ -33,7 +36,8 @@ export const productVariants = pgTable(
 
 export const productOptions = pgTable('product_options', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  productId: varchar('product_id', { length: 36 }).notNull(),
+  productId: varchar('product_id', { length: 36 }).notNull()
+    .references(() => products.id, { onDelete: 'cascade' }),
   name: varchar('name', { length: 100 }).notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -41,7 +45,8 @@ export const productOptions = pgTable('product_options', {
 
 export const productOptionValues = pgTable('product_option_values', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  optionId: varchar('option_id', { length: 36 }).notNull(),
+  optionId: varchar('option_id', { length: 36 }).notNull()
+    .references(() => productOptions.id, { onDelete: 'cascade' }),
   value: varchar('value', { length: 100 }).notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -51,7 +56,8 @@ export const variantOptionValues = pgTable(
   'variant_option_values',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
-    variantId: varchar('variant_id', { length: 36 }).notNull(),
+    variantId: varchar('variant_id', { length: 36 }).notNull()
+      .references(() => productVariants.id, { onDelete: 'cascade' }),
     optionValueId: varchar('option_value_id', { length: 36 }).notNull(),
   },
   (t) => ({
@@ -59,13 +65,21 @@ export const variantOptionValues = pgTable(
       t.variantId,
       t.optionValueId,
     ),
+    // explicit name: the generated one exceeds PostgreSQL's 63 characters
+    optionValueFk: foreignKey({
+      name: 'variant_option_values_option_value_id_fk',
+      columns: [t.optionValueId],
+      foreignColumns: [productOptionValues.id],
+    }).onDelete('cascade'),
   }),
 );
 
 export const productImages = pgTable('product_images', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  productId: varchar('product_id', { length: 36 }).notNull(),
-  variantId: varchar('variant_id', { length: 36 }),
+  productId: varchar('product_id', { length: 36 }).notNull()
+    .references(() => products.id, { onDelete: 'cascade' }),
+  variantId: varchar('variant_id', { length: 36 })
+    .references(() => productVariants.id, { onDelete: 'cascade' }),
   imageUrl: varchar('image_url', { length: 500 }).notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),

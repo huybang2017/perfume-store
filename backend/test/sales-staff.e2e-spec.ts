@@ -32,7 +32,11 @@ import { OrderLifecycleService } from '../src/modules/orders/services/order-life
 import { OrderService } from '../src/modules/orders/services/order.service';
 import { PaymentRepository } from '../src/modules/payments/repositories/payment.repository';
 import { PaymentService } from '../src/modules/payments/services/payment.service';
+import { BrandRepository } from '../src/modules/brands/repositories/brand.repository';
+import { CategoryRepository } from '../src/modules/categories/repositories/category.repository';
 import { ProductRepository } from '../src/modules/products/repositories/product.repository';
+import { ProductService } from '../src/modules/products/services/product.service';
+import { UserRepository } from '../src/modules/users/repositories/user.repository';
 import { VariantRepository } from '../src/modules/products/repositories/variant.repository';
 import { VoucherRepository } from '../src/modules/vouchers/repositories/voucher.repository';
 import { VoucherService } from '../src/modules/vouchers/services/voucher.service';
@@ -636,5 +640,108 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
       reportService.getReport('2026-03-02', '2026-03-01'),
     ).rejects.toThrow();
     await expect(reportService.getReport()).rejects.toThrow();
+  });
+  // ---------- foreign keys ----------
+  const productService = () =>
+    new ProductService(
+      new ProductRepository(db),
+      variantRepository,
+      new CategoryRepository(db),
+      new BrandRepository(db),
+    );
+
+  const variantInput = (id: string | undefined, sku: string) => ({
+    id,
+    sku,
+    price: 100000,
+    stock: 10,
+    optionValues: {},
+  });
+
+  it('saving variants keeps existing rows, so carts and order lines stay linked', async () => {
+    const order = await placeOrder([[variantA, 1]]);
+    await fillCart([[variantB, 1]]);
+
+    // the two kept variants also swap their SKUs
+    await variantRepository.saveProductVariants(
+      productId,
+      [],
+      [variantInput(variantA, 'B'), variantInput(variantB, 'A')],
+    );
+
+    const items = await orderRepository.findItemsByOrderId(order.id);
+    expect(items[0].variantId).toBe(variantA);
+    expect(await db.select().from(schema.cartItems)).toHaveLength(1);
+    expect((await variantRepository.findById(variantA))!.sku).toBe('B');
+    await lifecycle.approve(order.id, staffId);
+    expect(await stockOf(variantA)).toBe(9);
+  });
+
+  it('removing an ordered variant keeps the line but it can no longer be approved', async () => {
+    const approved = await placeOrder([[variantA, 1]]);
+    await lifecycle.approve(approved.id, staffId);
+    const pending = await placeOrder([[variantA, 2]]);
+
+    await variantRepository.saveProductVariants(
+      productId,
+      [],
+      [variantInput(variantB, 'B')],
+    );
+
+    const [line] = await orderRepository.findItemsByOrderId(pending.id);
+    expect(line).toMatchObject({ variantId: null, sku: 'A', productId });
+    expect(await db.select().from(schema.cartItems)).toHaveLength(0);
+    await expect(lifecycle.approve(pending.id, staffId)).rejects.toThrow();
+    // nothing is left to return the stock to, and other stock is untouched
+    await lifecycle.cancel(approved.id, 'Thử hủy');
+    expect(await productStock()).toBe(10);
+    expect(await invoiceOf(approved.id)).toMatchObject({ status: 'void' });
+  });
+
+  it('archives a product that has orders instead of deleting it', async () => {
+    const order = await placeOrder([[variantA, 1]]);
+    const res = await productService().remove(productId);
+
+    expect(res.data).toEqual({ deleted: 0, archived: 1 });
+    const [product] = await db.select().from(schema.products);
+    expect(product).toMatchObject({ status: 'archived', isActive: false });
+    expect(await orderRepository.findItemsByOrderId(order.id)).toHaveLength(1);
+    await expect(
+      new ProductRepository(db).delete(productId),
+    ).rejects.toThrow();
+  });
+
+  it('deletes a product without orders together with everything it owns', async () => {
+    await fillCart([[variantA, 1]]);
+    await db.insert(schema.reviews).values({
+      id: randomUUID(),
+      productId,
+      userId: customerId,
+      rating: 5,
+    });
+
+    const res = await productService().remove(productId);
+
+    expect(res.data).toEqual({ deleted: 1, archived: 0 });
+    expect(await db.select().from(schema.productVariants)).toHaveLength(0);
+    expect(await db.select().from(schema.cartItems)).toHaveLength(0);
+    expect(await db.select().from(schema.reviews)).toHaveLength(0);
+  });
+
+  it('keeps the invoice when the staff account that issued it is removed', async () => {
+    const order = await placeOrder([[variantA, 1]]);
+    await lifecycle.approve(order.id, staffId);
+    const users = new UserRepository(db);
+
+    await db.transaction((tx) => users.hardDelete(tx, staffId));
+
+    expect(await invoiceOf(order.id)).toMatchObject({
+      issuedBy: null,
+      issuedByName: 'Nhân Viên Thử',
+    });
+    // the customer has orders: the database refuses to delete them
+    await expect(
+      db.transaction((tx) => users.hardDelete(tx, customerId)),
+    ).rejects.toThrow();
   });
 });

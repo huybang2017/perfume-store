@@ -125,7 +125,7 @@ export class ChatService implements OnModuleDestroy {
       senderRole: senderRole === 'staff' ? 'admin' : senderRole,
       content: dto.content,
       imageUrl: dto.imageUrl,
-      productId: dto.productId,
+      productId: dto.productId || null,
       isRead: false,
     });
 

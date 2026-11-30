@@ -5,10 +5,12 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { users } from './users';
 
 export const notifications = pgTable('notifications', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  userId: varchar('user_id', { length: 36 }).notNull(),
+  userId: varchar('user_id', { length: 36 }).notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
   title: varchar('title', { length: 255 }).notNull(),
   body: text('body'),
   isRead: boolean('is_read').default(false),

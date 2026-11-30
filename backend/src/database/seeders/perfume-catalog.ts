@@ -1,26 +1,8 @@
-import { randomUUID } from 'crypto';
-import { eq, inArray } from 'drizzle-orm';
-import { createDrizzleClient } from '../index';
-import { categories } from '../schema/categories';
-import { brands } from '../schema/brands';
-import { products } from '../schema/products';
-import {
-  productVariants,
-  productOptions,
-  productOptionValues,
-  variantOptionValues,
-} from '../schema/product-variants';
-import 'dotenv/config';
+/** Demo catalogue: 60 perfumes, each sold as a 5ml decant and a full bottle. */
 
-/**
- * Seeds 60 perfume products (20 Nam / 20 Nữ / 20 Unisex), each with two
- * variants: a 5ml chiết (decant) and a full-size chính hãng bottle.
- * Run: npx tsx src/database/seeders/seed-perfumes.ts
- */
+export type Gender = 'nam' | 'nu' | 'unisex';
 
-type Gender = 'nam' | 'nu' | 'unisex';
-
-interface PerfumeSeed {
+export interface PerfumeSeed {
   name: string;
   brand: string;
   gender: Gender;
@@ -29,11 +11,12 @@ interface PerfumeSeed {
   decantStock: number;
   fullPrice: number;
   fullMl: number;
+  /** stock before the demo orders are taken out */
   fullStock: number;
   featured?: boolean;
 }
 
-const PERFUMES: PerfumeSeed[] = [
+export const PERFUMES: PerfumeSeed[] = [
   // ── NAM (20) ──────────────────────────────────────────────
   { name: 'Khadlaj Snow', brand: 'Khadlaj', gender: 'nam', decantPrice: 90000, decantMl: 5, decantStock: 60, fullPrice: 550000, fullMl: 100, fullStock: 15 },
   { name: 'FA Spicy Amber', brand: 'Fragrance World', gender: 'nam', decantPrice: 85000, decantMl: 5, decantStock: 60, fullPrice: 500000, fullMl: 80, fullStock: 15 },
@@ -101,13 +84,13 @@ const PERFUMES: PerfumeSeed[] = [
   { name: 'Parfums de Marly Layton', brand: 'Parfums de Marly', gender: 'unisex', decantPrice: 300000, decantMl: 5, decantStock: 20, fullPrice: 5600000, fullMl: 125, fullStock: 4 },
 ];
 
-const CATEGORY_DEFS: Record<Gender, { name: string; slug: string; description: string }> = {
+export const CATEGORY_DEFS: Record<Gender, { name: string; slug: string; description: string }> = {
   nam: { name: 'Nam', slug: 'nam', description: 'Nước hoa dành cho Nam' },
   nu: { name: 'Nữ', slug: 'nu', description: 'Nước hoa dành cho Nữ' },
   unisex: { name: 'Unisex', slug: 'unisex', description: 'Nước hoa Unisex' },
 };
 
-function slugify(input: string): string {
+export function slugify(input: string): string {
   return input
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
@@ -117,173 +100,3 @@ function slugify(input: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
-
-async function seed() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error('DATABASE_URL required');
-
-  const db = createDrizzleClient(url);
-
-  const categoryIds = {} as Record<Gender, string>;
-  for (const gender of Object.keys(CATEGORY_DEFS) as Gender[]) {
-    const def = CATEGORY_DEFS[gender];
-    await db
-      .insert(categories)
-      .values({ id: randomUUID(), ...def })
-      .onConflictDoUpdate({
-        target: categories.slug,
-        set: { name: def.name, description: def.description },
-      });
-    const [row] = await db
-      .select({ id: categories.id })
-      .from(categories)
-      .where(eq(categories.slug, def.slug))
-      .limit(1);
-    categoryIds[gender] = row!.id;
-  }
-
-  const brandIds = new Map<string, string>();
-  async function ensureBrand(name: string): Promise<string> {
-    const slug = slugify(name);
-    const cached = brandIds.get(slug);
-    if (cached) return cached;
-
-    await db
-      .insert(brands)
-      .values({ id: randomUUID(), name, slug })
-      .onConflictDoUpdate({ target: brands.slug, set: { name } });
-    const [row] = await db
-      .select({ id: brands.id })
-      .from(brands)
-      .where(eq(brands.slug, slug))
-      .limit(1);
-    brandIds.set(slug, row!.id);
-    return row!.id;
-  }
-
-  let created = 0;
-  for (const item of PERFUMES) {
-    const slug = slugify(item.name);
-    const brandId = await ensureBrand(item.brand);
-    const categoryId = categoryIds[item.gender];
-    const thumbnailUrl = `https://placehold.co/600x800?text=${encodeURIComponent(item.name)}`;
-
-    await db
-      .insert(products)
-      .values({
-        id: randomUUID(),
-        name: item.name,
-        slug,
-        description: `${item.name} – chính hãng, có bản chiết ${item.decantMl}ml và full size ${item.fullMl}ml.`,
-        price: String(item.decantPrice),
-        comparePrice: null,
-        images: [thumbnailUrl],
-        thumbnailUrl,
-        categoryId,
-        brandId,
-        stock: item.decantStock + item.fullStock,
-        isFeatured: !!item.featured,
-        isActive: true,
-        status: 'active',
-      })
-      .onConflictDoUpdate({
-        target: products.slug,
-        set: {
-          name: item.name,
-          price: String(item.decantPrice),
-          categoryId,
-          brandId,
-          stock: item.decantStock + item.fullStock,
-          isFeatured: !!item.featured,
-          isActive: true,
-          status: 'active',
-        },
-      });
-
-    const [productRow] = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(eq(products.slug, slug))
-      .limit(1);
-    const productId = productRow!.id;
-
-    const existingVariants = await db
-      .select({ id: productVariants.id })
-      .from(productVariants)
-      .where(eq(productVariants.productId, productId));
-    const existingVariantIds = existingVariants.map((v) => v.id);
-    if (existingVariantIds.length) {
-      await db
-        .delete(variantOptionValues)
-        .where(inArray(variantOptionValues.variantId, existingVariantIds));
-      await db.delete(productVariants).where(eq(productVariants.productId, productId));
-    }
-
-    const existingOptions = await db
-      .select({ id: productOptions.id })
-      .from(productOptions)
-      .where(eq(productOptions.productId, productId));
-    for (const option of existingOptions) {
-      await db.delete(productOptionValues).where(eq(productOptionValues.optionId, option.id));
-    }
-    await db.delete(productOptions).where(eq(productOptions.productId, productId));
-
-    const optionId = randomUUID();
-    await db.insert(productOptions).values({
-      id: optionId,
-      productId,
-      name: 'Dung tích',
-      sortOrder: 0,
-    });
-
-    const decantValueId = randomUUID();
-    const fullValueId = randomUUID();
-    await db.insert(productOptionValues).values([
-      { id: decantValueId, optionId, value: `${item.decantMl}ml (Chiết)`, sortOrder: 0 },
-      { id: fullValueId, optionId, value: `Full ${item.fullMl}ml (Chính hãng)`, sortOrder: 1 },
-    ]);
-
-    const decantVariantId = randomUUID();
-    const fullVariantId = randomUUID();
-    await db.insert(productVariants).values([
-      {
-        id: decantVariantId,
-        productId,
-        sku: `${slug}-${item.decantMl}ml`.toUpperCase().slice(0, 100),
-        price: String(item.decantPrice),
-        comparePrice: null,
-        stock: item.decantStock,
-        isActive: true,
-        imageUrl: thumbnailUrl,
-      },
-      {
-        id: fullVariantId,
-        productId,
-        sku: `${slug}-full-${item.fullMl}ml`.toUpperCase().slice(0, 100),
-        price: String(item.fullPrice),
-        comparePrice: null,
-        stock: item.fullStock,
-        isActive: true,
-        imageUrl: thumbnailUrl,
-      },
-    ]);
-
-    await db.insert(variantOptionValues).values([
-      { id: randomUUID(), variantId: decantVariantId, optionValueId: decantValueId },
-      { id: randomUUID(), variantId: fullVariantId, optionValueId: fullValueId },
-    ]);
-
-    created++;
-    console.log(
-      `✓ [${item.gender}] ${item.name} — chiết ${item.decantPrice.toLocaleString('vi-VN')}đ / full ${item.fullPrice.toLocaleString('vi-VN')}đ`,
-    );
-  }
-
-  console.log(`\nĐã seed ${created} sản phẩm nước hoa (20 Nam / 20 Nữ / 20 Unisex).`);
-  process.exit(0);
-}
-
-seed().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});

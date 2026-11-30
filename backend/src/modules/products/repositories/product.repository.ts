@@ -50,6 +50,16 @@ export class ProductRepository extends BaseRepository {
     return this.findById(id);
   }
 
+  /** Which of these products appear on at least one order. */
+  async findOrderedIds(ids: string[]): Promise<string[]> {
+    if (!ids.length) return [];
+    const rows = await this.db
+      .selectDistinct({ productId: orderItems.productId })
+      .from(orderItems)
+      .where(inArray(orderItems.productId, ids));
+    return rows.map((row) => row.productId);
+  }
+
   async delete(id: string): Promise<void> {
     await this.db.delete(products).where(eq(products.id, id));
   }

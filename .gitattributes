@@ -1,0 +1,2 @@
+# Giữ nguyên kết thúc dòng LF (script chạy trong container Linux)
+*.sql text eol=lf

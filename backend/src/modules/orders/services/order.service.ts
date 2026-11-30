@@ -20,7 +20,10 @@ import { NewOrderItem } from '../../../database/schema/orders';
 import { OrderMapper } from '../mappers/order.mapper';
 import { CUSTOMER_CANCELLABLE } from '../order-status';
 import { OrderRepository } from '../repositories/order.repository';
-import { OrderLifecycleService } from './order-lifecycle.service';
+import {
+  isVariantRemoved,
+  OrderLifecycleService,
+} from './order-lifecycle.service';
 
 @Injectable()
 export class OrderService {
@@ -253,7 +256,7 @@ export class OrderService {
 
     for (const item of result.items) {
       const product = await this.productRepository.findById(item.productId);
-      if (!product || !product.isActive) {
+      if (!product || !product.isActive || isVariantRemoved(item)) {
         skipped.push({
           productId: item.productId,
           productName: item.productName,

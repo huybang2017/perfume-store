@@ -35,12 +35,19 @@ export class CategoryService {
     const category = await this.categoryRepository.create({
       id: randomUUID(),
       ...dto,
+      parentId: dto.parentId || null,
     });
     return successResponse(category, 'Category created');
   }
 
   async update(id: string, dto: UpdateCategoryDto) {
-    const category = await this.categoryRepository.update(id, dto);
+    if (dto.parentId === id) {
+      throw new BusinessException('Danh mục không thể là cha của chính nó');
+    }
+    const category = await this.categoryRepository.update(id, {
+      ...dto,
+      ...(dto.parentId !== undefined && { parentId: dto.parentId || null }),
+    });
     if (!category) throw new BusinessException('Category not found', 404);
     return successResponse(category, 'Category updated');
   }

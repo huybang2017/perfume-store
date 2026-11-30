@@ -49,14 +49,20 @@ Báo cáo dựa trên commit `1dc3e07`, cộng với phần **đang làm dở, c
 
 ## E. Cài đặt và tài liệu
 
-| ✓ | Việc kiểm tra |
-|---|---|
-| ☐ | Chạy lại toàn bộ mục 9.4 trên bản clone mới; kiểm tra `db:push` có tự đọc `backend/.env` |
-| ☐ | `.env.example`, `docker-compose.yml`, seed (tài khoản nhân viên, khách; bỏ dữ liệu quần áo) đã sửa chưa; cập nhật mục 9 |
-| ☐ | Có script nâng cấp dữ liệu đơn cũ cho `stock_deducted` không; nhánh đơn hàng đang thêm `backend/pnpm-workspace.yaml`, xem có ảnh hưởng cách cài |
-| ☐ | Vị trí `main.js` sau build; phương án B (Docker production) nếu muốn nêu là chạy được. Cần chú ý `outputFileTracingRoot` trong `next.config.ts` có thể làm đổi vị trí `server.js` trong ảnh Docker |
-| ☐ | Sửa `README.md` ("Clothing Store", `frontend/.env.local.example`, lệnh `postgres redis`), `DEPLOYMENT.md`, `docs/PAYMENT_STAGING.md` (còn ghi trừ kho khi tạo đơn) |
-| ☐ | Đối chiếu lại toàn bộ lược đồ trong `backend/src/database/schema/` với mục 7 (lúc viết: 25 bảng, gồm `invoices`) |
-| ☐ | Rà lại từng nhược điểm ở mục 11.2 |
-| ☐ | Mở mọi khối Mermaid trên mermaid.live để kiểm tra hiển thị và bố cục |
-| ☐ | Xóa các khung "Cần đối chiếu", "Cần kiểm tra" trước khi in. Riêng lưu ý **khảo sát giả định** chỉ được bỏ khi đã thay bằng khảo sát thật |
+Đã đối chiếu ngày 30/11/2026 trên nhánh `claude/csdl-du-lieu-demo-c307f5`.
+
+| ✓ | Việc kiểm tra | Kết quả |
+|---|---|---|
+| ☑ | Chạy lại toàn bộ mục 9.4 trên bản clone mới | Cả cách A và B chạy được; `db:migrate`, `db:seed` tự đọc `backend/.env`. Dùng container và cổng riêng |
+| ☑ | `.env.example`, `docker-compose.yml`, seed | Đã sửa; seed chỉ còn dữ liệu nước hoa, có tài khoản quản trị, nhân viên, khách; mục 9 đã cập nhật |
+| ☑ | Nâng cấp dữ liệu cũ; `backend/pnpm-workspace.yaml` | Không làm script nâng cấp: dùng CSDL mới. `pnpm-workspace.yaml` cho phép chạy script cài đặt, cần cho pnpm 11 |
+| ☑ | Vị trí `main.js` sau build | `dist/main.js`; đã sửa `start:prod`, `start:dev` |
+| ☐ | Phương án B (Docker production) nếu muốn nêu là chạy được | Mới dựng được ảnh backend. **Chưa** chạy `docker-compose.prod.yml`, chưa thử ảnh frontend (chú ý `outputFileTracingRoot` trong `next.config.ts` có thể làm đổi vị trí `server.js`) |
+| ☑ | `README.md`, `DEPLOYMENT.md` | Đã sửa |
+| ☐ | `docs/PAYMENT_STAGING.md` | Còn ghi trừ kho khi tạo đơn |
+| ☑ | `readme.txt` ở thư mục gốc | Đã có; **nhóm phải điền** số nhóm, đề tài, họ tên, mã số sinh viên |
+| ☑ | Đối chiếu lược đồ trong `backend/src/database/schema/` với mục 7 | Khớp `database/perfume_store.sql`: 25 bảng, tên cột, bắt buộc, 33 khóa ngoại và quy tắc khi xóa (không kiểm tự động kiểu và giá trị mặc định) |
+| ☐ | Trang Sản phẩm: bốn ô thống kê hiện "—" | `GET /products/stats` trả lỗi 500 (`boolean = integer`, `product.repository.ts`); lỗi có từ trước, cần sửa trước khi chụp màn hình |
+| ☐ | Rà lại từng nhược điểm ở mục 11.2 | Mới sửa dòng về khóa ngoại và kiểm thử |
+| ☐ | Mở mọi khối Mermaid trên mermaid.live để kiểm tra hiển thị và bố cục | |
+| ☐ | Xóa các khung "Cần đối chiếu", "Cần kiểm tra" trước khi in. Riêng lưu ý **khảo sát giả định** chỉ được bỏ khi đã thay bằng khảo sát thật | |
