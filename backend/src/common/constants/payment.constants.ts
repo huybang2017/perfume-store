@@ -15,17 +15,17 @@ export enum PaymentStatus {
 }
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  [PaymentMethod.COD]: 'Cash on delivery',
-  [PaymentMethod.BANK_TRANSFER]: 'Bank transfer',
+  [PaymentMethod.COD]: 'Thanh toán khi nhận hàng',
+  [PaymentMethod.BANK_TRANSFER]: 'Chuyển khoản ngân hàng',
   [PaymentMethod.VNPAY]: 'VNPay',
   [PaymentMethod.MOMO]: 'MoMo',
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  [PaymentStatus.PENDING]: 'Pending payment',
-  [PaymentStatus.PROCESSING]: 'Processing',
-  [PaymentStatus.PAID]: 'Paid',
-  [PaymentStatus.FAILED]: 'Payment failed',
-  [PaymentStatus.CANCELLED]: 'Cancelled',
-  [PaymentStatus.REFUNDED]: 'Refunded',
+  [PaymentStatus.PENDING]: 'Chờ thanh toán',
+  [PaymentStatus.PROCESSING]: 'Đang xử lý',
+  [PaymentStatus.PAID]: 'Đã thanh toán',
+  [PaymentStatus.FAILED]: 'Thanh toán thất bại',
+  [PaymentStatus.CANCELLED]: 'Đã hủy',
+  [PaymentStatus.REFUNDED]: 'Đã hoàn tiền',
 };

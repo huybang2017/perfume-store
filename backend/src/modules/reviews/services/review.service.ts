@@ -33,7 +33,7 @@ export class ReviewService {
 
   async create(userId: string, dto: CreateReviewDto) {
     const product = await this.productRepository.findById(dto.productId);
-    if (!product) throw new BusinessException('Product not found', 404);
+    if (!product) throw new BusinessException('Không tìm thấy sản phẩm', 404);
 
     const review = await this.reviewRepository.create({
       id: randomUUID(),
@@ -47,7 +47,7 @@ export class ReviewService {
 
   async remove(id: string) {
     const review = await this.reviewRepository.findById(id);
-    if (!review) throw new BusinessException('Review not found', 404);
+    if (!review) throw new BusinessException('Không tìm thấy đánh giá', 404);
     await this.reviewRepository.delete(id);
     return successResponse(null, 'Review deleted');
   }
@@ -78,7 +78,7 @@ export class ReviewService {
 
   async setStatus(id: string, status: 'approved' | 'rejected') {
     const review = await this.reviewRepository.findById(id);
-    if (!review) throw new BusinessException('Review not found', 404);
+    if (!review) throw new BusinessException('Không tìm thấy đánh giá', 404);
     await this.reviewRepository.updateStatus(id, status);
     return successResponse(
       null,

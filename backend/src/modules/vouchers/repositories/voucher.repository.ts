@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, like, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import {
   vouchers,
@@ -70,8 +70,8 @@ export class VoucherRepository extends BaseRepository {
         : undefined,
       query.search
         ? or(
-            like(vouchers.code, `%${query.search}%`),
-            like(vouchers.description, `%${query.search}%`),
+            ilike(vouchers.code, `%${query.search}%`),
+            ilike(vouchers.description, `%${query.search}%`),
           )
         : undefined,
     ].filter(Boolean);

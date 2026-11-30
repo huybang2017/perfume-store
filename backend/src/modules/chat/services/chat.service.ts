@@ -34,7 +34,7 @@ export class ChatService implements OnModuleDestroy {
     const rows = await this.chatRepository.listConversations();
     const data = rows.map((row) =>
       ChatMapper.toConversation(row.conversation, {
-        customerName: row.customerName ?? (row.conversation.guestId ? 'Guest (not signed in)' : 'Guest'),
+        customerName: row.customerName ?? (row.conversation.guestId ? 'Khách (chưa đăng nhập)' : 'Khách'),
         customerEmail: row.customerEmail,
         lastMessage: row.lastMessage,
         unreadCount: row.unreadCount,

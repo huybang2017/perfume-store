@@ -38,9 +38,9 @@ export const vi = {
     notifications: 'Thông báo',
   },
   brand: {
-    name: "Sunny\'s Perfume",
+    name: "Perfume Store",
     tagline: 'Mặc lên mình dấu ấn riêng',
-    copyright: "Bản quyền thuộc về Sunny\'s Perfume",
+    copyright: "Bản quyền thuộc về Perfume Store",
   },
   footer: {
     shop: 'Mua sắm',
@@ -48,13 +48,13 @@ export const vi = {
     about: 'Về chúng tôi',
     contact: 'Liên hệ',
     allProducts: 'Tất cả sản phẩm',
-    email: 'hello@SunnyPerfume.vn',
-    phone: '1900 1234',
+    email: 'hotro@perfume.test',
+    phone: '0900000000',
     address: 'Hà Nội, Việt Nam',
     crafted: 'Thiết kế với sự chăm chút cho trải nghiệm mua sắm',
   },
   company: {
-    sectionTitle: "Về Sunny\'s Perfume",
+    sectionTitle: "Về Perfume Store",
     nav: {
       ourStory: 'Câu chuyện của chúng tôi',
       vision: 'Tầm nhìn',
@@ -65,16 +65,16 @@ export const vi = {
       title: 'Câu chuyện của chúng tôi',
       subtitle: 'Hành trình từ đam mê hương thơm đến thương hiệu được tin yêu',
       paragraphs: [
-        'Sunny\'s Perfume ra đời từ một niềm tin giản dị: nước hoa cao cấp nên dễ tiếp cận với tất cả mọi người. Tên gọi "Sunny" tượng trưng cho ánh nắng, sự tích cực và tự tin — đúng như cách một mùi hương có thể giúp bạn cảm thấy tự tin hơn và thể hiện rõ cá tính riêng mỗi ngày.',
-        'Chúng tôi không bán hàng trên các sàn thương mại điện tử như Shopee, vì phí sàn có thể chiếm tới 25% doanh thu — chi phí này thường bị cộng thẳng vào giá bán. Thay vào đó, Sunny\'s Perfume thu mua trực tiếp nước hoa chính hãng từ những người không còn nhu cầu sử dụng và chuyển đến những người đang tìm kiếm, dựa trên nguyên tắc "willing buyer, willing seller". Nhờ vậy, khách hàng luôn có được mức giá hợp lý mà vẫn yên tâm về chất lượng và nguồn gốc sản phẩm.',
-        'Hôm nay, Sunny\'s Perfume là điểm đến của những ai yêu thích nước hoa và muốn tìm cho mình một mùi hương thật riêng. Dù quy mô đã thay đổi, tinh thần ban đầu vẫn nguyên vẹn: lắng nghe, chăm chút từng chi tiết và luôn đặt sự hài lòng của bạn lên hàng đầu.',
+        'Perfume Store ra đời từ một niềm tin giản dị: nước hoa cao cấp nên dễ tiếp cận với tất cả mọi người. Một mùi hương phù hợp có thể giúp bạn cảm thấy tự tin hơn và thể hiện rõ cá tính riêng mỗi ngày.',
+        'Chúng tôi không bán hàng trên các sàn thương mại điện tử như Shopee, vì phí sàn có thể chiếm tới 25% doanh thu — chi phí này thường bị cộng thẳng vào giá bán. Thay vào đó, Perfume Store thu mua trực tiếp nước hoa chính hãng từ những người không còn nhu cầu sử dụng và chuyển đến những người đang tìm kiếm, dựa trên nguyên tắc "willing buyer, willing seller". Nhờ vậy, khách hàng luôn có được mức giá hợp lý mà vẫn yên tâm về chất lượng và nguồn gốc sản phẩm.',
+        'Hôm nay, Perfume Store là điểm đến của những ai yêu thích nước hoa và muốn tìm cho mình một mùi hương thật riêng. Dù quy mô đã thay đổi, tinh thần ban đầu vẫn nguyên vẹn: lắng nghe, chăm chút từng chi tiết và luôn đặt sự hài lòng của bạn lên hàng đầu.',
       ],
       quote: '"Sharing the scent\'s stories" — mỗi mùi hương là một câu chuyện đáng được kể.',
-      quoteAuthor: 'Đội ngũ sáng lập Sunny\'s Perfume',
+      quoteAuthor: 'Đội ngũ sáng lập Perfume Store',
       milestonesTitle: 'Cột mốc phát triển',
       milestones: [
         { year: '2020', label: 'Bắt đầu từ một nhóm nhỏ chia sẻ và trao đổi nước hoa chính hãng' },
-        { year: '2022', label: 'Ra mắt nền tảng SunnyPerfume.vn, mở rộng mô hình thu mua — chuyển nhượng' },
+        { year: '2022', label: 'Ra mắt nền tảng perfume.test, mở rộng mô hình thu mua — chuyển nhượng' },
         { year: '2024', label: 'Xây dựng mạng lưới khách hàng tin cậy trên khắp Việt Nam' },
         { year: '2026', label: 'Phục vụ hàng nghìn khách hàng yêu thích nước hoa trên toàn quốc' },
       ],
@@ -84,8 +84,8 @@ export const vi = {
       subtitle: 'Hướng tới một thế giới nơi nước hoa cao cấp dành cho tất cả mọi người',
       lead: 'Trở thành thương hiệu nước hoa được tin tưởng, giúp mọi người thể hiện cá tính, sự tự tin và cảm xúc qua những mùi hương độc đáo.',
       paragraphs: [
-        'Chúng tôi hình dung một thế giới nơi ai cũng có thể tiếp cận nước hoa cao cấp, không cần đánh đổi giữa chất lượng và mức giá. Mỗi sản phẩm trên Sunny\'s Perfume đều phản ánh cam kết về sự chính hãng, nguồn gốc rõ ràng và trải nghiệm mua sắm minh bạch.',
-        'Trong tầm nhìn dài hạn, Sunny\'s Perfume muốn trở thành nơi mọi người tìm thấy mùi hương phản ánh đúng con người mình — "Wear Your Signature" — và cùng nhau chia sẻ những câu chuyện phía sau từng chai nước hoa.',
+        'Chúng tôi hình dung một thế giới nơi ai cũng có thể tiếp cận nước hoa cao cấp, không cần đánh đổi giữa chất lượng và mức giá. Mỗi sản phẩm trên Perfume Store đều phản ánh cam kết về sự chính hãng, nguồn gốc rõ ràng và trải nghiệm mua sắm minh bạch.',
+        'Trong tầm nhìn dài hạn, Perfume Store muốn trở thành nơi mọi người tìm thấy mùi hương phản ánh đúng con người mình — "Wear Your Signature" — và cùng nhau chia sẻ những câu chuyện phía sau từng chai nước hoa.',
       ],
       pillars: [
         {
@@ -107,7 +107,7 @@ export const vi = {
       subtitle: 'Những gì chúng tôi làm mỗi ngày vì bạn',
       lead: 'Mang đến nước hoa chính hãng, giá cả hợp lý và trải nghiệm mua sắm đáng tin cậy cho mọi người.',
       paragraphs: [
-        'Tên gọi "Sunny\'s Perfume" mang ý nghĩa của sự tươi sáng, tích cực và tự tin. "Sunny" tượng trưng cho ánh nắng và niềm vui, phản ánh cách một mùi hương có thể giúp bạn cảm thấy tự tin hơn và thể hiện rõ cá tính của mình.',
+        'Perfume Store giúp bạn chọn được mùi hương khiến mình tự tin hơn và thể hiện rõ cá tính của bản thân.',
       ],
       commitments: [
         {
@@ -123,7 +123,7 @@ export const vi = {
         {
           title: 'Phục vụ tận tâm',
           description:
-            'Từ tư vấn chọn mùi hương phù hợp đến hỗ trợ sau mua, đội ngũ Sunny\'s Perfume luôn sẵn sàng lắng nghe và giải quyết mọi thắc mắc.',
+            'Từ tư vấn chọn mùi hương phù hợp đến hỗ trợ sau mua, đội ngũ Perfume Store luôn sẵn sàng lắng nghe và giải quyết mọi thắc mắc.',
         },
         {
           title: 'Giao hàng đúng hẹn',
@@ -134,7 +134,7 @@ export const vi = {
     },
     coreValues: {
       title: 'Giá trị cốt lõi',
-      subtitle: 'Kim chỉ nam định hướng mọi quyết định tại Sunny\'s Perfume',
+      subtitle: 'Kim chỉ nam định hướng mọi quyết định tại Perfume Store',
       items: [
         {
           title: 'Chính hãng',
@@ -168,10 +168,10 @@ export const vi = {
     welcomeBack: 'Chào mừng trở lại',
     signInSubtitle: 'Đăng nhập để tiếp tục mua sắm.',
     createAccount: 'Tạo tài khoản',
-    registerSubtitle: 'Tham gia Sunny\'s Perfume và bắt đầu mua sắm ngay hôm nay.',
-    heroTitle: 'Thời trang cao cấp, giao hàng tận tâm.',
+    registerSubtitle: 'Tham gia Perfume Store và bắt đầu mua sắm ngay hôm nay.',
+    heroTitle: 'Nước hoa chính hãng, giao hàng tận tâm.',
     heroSubtitle:
-      'Hàng ngàn khách hàng tin tưởng Sunny\'s Perfume vì chất lượng sản phẩm và trải nghiệm mua sắm mượt mà.',
+      'Chọn mùi hương của riêng bạn với bản chiết 5ml hoặc chai full tại Perfume Store.',
     email: 'Email',
     password: 'Mật khẩu',
     confirmPassword: 'Xác nhận mật khẩu',
@@ -191,9 +191,9 @@ export const vi = {
   },
   home: {
     badge: 'Bộ sưu tập mùa mới',
-    heroTitle: 'Phong cách nói lên cá tính của bạn',
+    heroTitle: 'Mùi hương nói lên cá tính của bạn',
     heroSubtitle:
-      'Khám phá thời trang cao cấp — thoải mái, tự tin và phù hợp mọi ngày.',
+      'Khám phá nước hoa chính hãng và bản chiết 5ml cho mọi ngày.',
     shopCollection: 'Mua bộ sưu tập',
     featured: 'Sản phẩm nổi bật',
     featuredDesc: 'Những lựa chọn được chúng tôi đề xuất',
@@ -208,7 +208,7 @@ export const vi = {
   },
   shop: {
     title: 'Cửa hàng',
-    subtitle: 'Khám phá toàn bộ bộ sưu tập thời trang',
+    subtitle: 'Khám phá toàn bộ sưu tập nước hoa',
     search: 'Tìm kiếm',
     searchPlaceholder: 'Tìm kiếm sản phẩm, mã SKU...',
     filters: 'Bộ lọc',
@@ -259,6 +259,7 @@ export const vi = {
     outOfStock: 'Hết hàng',
     unitsAvailable: 'sản phẩm có sẵn',
     unitsInStock: 'Còn {count} sản phẩm',
+    optionColumn: 'Phân loại',
     selectColor: 'Hãy chọn màu sắc',
     selectSize: 'Hãy chọn kích thước',
     selectOption: 'Hãy chọn',
@@ -474,10 +475,11 @@ export const vi = {
     checkingAccess: 'Đang kiểm tra quyền truy cập...',
     searchPlaceholder: 'Tìm sản phẩm, đơn hàng...',
     totalUsers: 'Tổng người dùng',
+    dashboardDesc: 'Số liệu tổng quan của cửa hàng.',
     totalProducts: 'Tổng sản phẩm',
     totalOrders: 'Tổng đơn hàng',
-    revenue: 'Doanh thu',
-    revenueTrend: 'Doanh thu tích lũy',
+    revenue: 'Đã thu tiền',
+    revenueTrend: 'Tổng tiền đã thu từ trước đến nay',
     revenueChart: 'Biểu đồ doanh thu — kết nối nguồn dữ liệu',
     quickActions: 'Thao tác nhanh',
     manageProducts: 'Quản lý sản phẩm',
@@ -569,7 +571,7 @@ export const vi = {
     reviews: 'Đánh giá',
     reviewsDesc: 'Duyệt, phê duyệt và quản lý đánh giá sản phẩm.',
     variants: 'Biến thể',
-    variantsDesc: 'Quản lý màu, size, SKU, giá và tồn kho biến thể.',
+    variantsDesc: 'Quản lý phân loại (dung tích), mã SKU, giá và tồn kho từng biến thể.',
     addNew: 'Thêm mới',
     edit: 'Chỉnh sửa',
     delete: 'Xóa',

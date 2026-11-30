@@ -151,7 +151,7 @@ export function AdminVouchersPage() {
         search={searchInput}
         onSearchChange={setSearchInput}
         onSearchSubmit={() => push({ search: searchInput, page: '1' })}
-        searchPlaceholder="Code, voucher name..."
+        searchPlaceholder="Mã hoặc mô tả mã giảm giá..."
         sortValue={sort}
         sortOptions={[
           { value: 'newest', label: vi.admin.sortNewest },
@@ -222,7 +222,11 @@ export function AdminVouchersPage() {
             header: vi.admin.code,
             render: (r) => <span className="font-mono font-medium">{r.code}</span>,
           },
-          { key: 'type', header: vi.admin.type },
+          {
+            key: 'type',
+            header: vi.admin.type,
+            render: (r) => (r.type === 'percentage' ? vi.admin.percentage : vi.admin.fixed),
+          },
           {
             key: 'value',
             header: vi.admin.value,

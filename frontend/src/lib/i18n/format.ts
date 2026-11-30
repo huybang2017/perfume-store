@@ -1,26 +1,27 @@
-const vndFormatter = new Intl.NumberFormat('en-US', {
+import { viInvoices } from './vi.invoices';
+const vndFormatter = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
 });
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
+const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
   day: '2-digit',
-  month: 'short',
+  month: '2-digit',
   year: 'numeric',
 });
 
-const dateTimeFormatter = new Intl.DateTimeFormat('en-US', {
+const dateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
   day: '2-digit',
-  month: 'short',
+  month: '2-digit',
   year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
-  hour12: true,
+  hour12: false,
 });
 
-const numberFormatter = new Intl.NumberFormat('en-US');
+const numberFormatter = new Intl.NumberFormat('vi-VN');
 
-/** Format amount as VND (e.g. ₫299,000) */
+/** Format amount as VND (vd: 299.000 ₫) */
 export function formatVND(amount: number): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return vndFormatter.format(0);
@@ -33,12 +34,12 @@ export function formatPriceRange(min: number, max: number): string {
   return `${formatVND(min)} - ${formatVND(max)}`;
 }
 
-/** e.g. Jan 15, 2026 */
+/** vd: 15/01/2026 */
 export function formatDate(value: string | Date): string {
   return dateFormatter.format(new Date(value));
 }
 
-/** e.g. Jan 15, 2026, 3:30 PM */
+/** vd: 15:30 15/01/2026 */
 export function formatDateTime(value: string | Date): string {
   return dateTimeFormatter.format(new Date(value));
 }
@@ -50,4 +51,15 @@ export function formatNumber(value: number): string {
 /** Voucher display: percentage or fixed VND */
 export function formatVoucherValue(type: 'percentage' | 'fixed', value: number): string {
   return type === 'percentage' ? `${value}%` : formatVND(value);
+}
+
+/** Nhãn tiếng Việt của mã phương thức / trạng thái thanh toán; mã lạ giữ nguyên */
+export function formatPaymentMethod(code?: string | null): string {
+  if (!code) return viInvoices.paymentMethods.cod;
+  return viInvoices.paymentMethods[code.toLowerCase()] ?? code;
+}
+
+export function formatPaymentStatus(code?: string | null): string {
+  if (!code) return viInvoices.paymentStatuses.unpaid;
+  return viInvoices.paymentStatuses[code.toLowerCase()] ?? code;
 }

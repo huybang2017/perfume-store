@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, lte, sql, like, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte, sql, ilike, or } from 'drizzle-orm';
 import { DRIZZLE } from '../../../common/constants';
 import { createDrizzleClient } from '../../../database';
 import { products } from '../../../database/schema/products';
@@ -151,9 +151,9 @@ export class InventoryService {
       query.brandId ? eq(products.brandId, query.brandId) : undefined,
       search
         ? or(
-            like(productVariants.sku, `%${search}%`),
-            like(products.name, `%${search}%`),
-            like(products.sku, `%${search}%`),
+            ilike(productVariants.sku, `%${search}%`),
+            ilike(products.name, `%${search}%`),
+            ilike(products.sku, `%${search}%`),
           )
         : undefined,
       variantIdFilter
@@ -268,7 +268,7 @@ export class InventoryService {
     }
 
     const product = await this.productRepository.findById(productId);
-    if (!product) throw new BusinessException('Product not found', 404);
+    if (!product) throw new BusinessException('Không tìm thấy sản phẩm', 404);
     const full = await this.productRepository.findById(productId);
     return successResponse(
       ProductMapper.toResponse(full!),

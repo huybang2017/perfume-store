@@ -125,7 +125,7 @@ export function AdminBrandsPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSave} className="grid max-w-lg gap-4 sm:grid-cols-2">
-              <FormField label="Brand name">
+              <FormField label="Tên thương hiệu">
                 <Input value={name} onChange={(e) => setName(e.target.value)} />
               </FormField>
               <FormField label={vi.admin.slug}>
@@ -144,7 +144,7 @@ export function AdminBrandsPage() {
         isError={isError}
         emptyMessage={vi.common.noData}
         columns={[
-          { key: 'name', header: 'Name' },
+          { key: 'name', header: 'Tên' },
           { key: 'slug', header: vi.admin.slug },
           {
             key: 'isActive',

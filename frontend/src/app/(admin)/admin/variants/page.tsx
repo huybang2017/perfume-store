@@ -13,14 +13,12 @@ import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import {
   useGetInventoryQuery,
-  useGetInventoryFilterOptionsQuery,
   type InventoryItem,
 } from '@/store/api/inventoryApi';
 import { useGetProductsQuery } from '@/store/api/productApi';
 import { useBulkVariantsMutation } from '@/store/api/adminProductApi';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ROUTES } from '@/constants/routes';
-import { getVariantColor, getVariantSize } from '@/lib/variants';
 import { getProductThumbnail } from '@/lib/product-images';
 import { formatDateTime, formatVND, vi } from '@/lib/i18n';
 
@@ -33,8 +31,6 @@ export default function AdminVariantsPage() {
   const limit = Number(searchParams.get('limit')) || 10;
   const search = searchParams.get('search') ?? '';
   const stock = searchParams.get('stock') ?? '';
-  const color = searchParams.get('color') ?? '';
-  const size = searchParams.get('size') ?? '';
   const productId = searchParams.get('productId') ?? '';
   const variantStatus = searchParams.get('variantStatus') ?? '';
 
@@ -50,16 +46,13 @@ export default function AdminVariantsPage() {
     router.push(`?${p.toString()}`, { scroll: false });
   };
 
-  const { data: filterOpts } = useGetInventoryFilterOptionsQuery();
-  const { data: productsData } = useGetProductsQuery({ limit: 200, all: true });
+  const { data: productsData } = useGetProductsQuery({ limit: 100, all: true });
   const [bulkVariants, { isLoading: bulkLoading }] = useBulkVariantsMutation();
   const { data, isLoading, isError, refetch } = useGetInventoryQuery({
     page,
     limit,
     search: search || undefined,
     stockFilter: stock === 'low' ? 'low' : stock === 'out' ? 'out' : 'all',
-    color: color || undefined,
-    size: size || undefined,
     productId: productId || undefined,
     variantStatus:
       variantStatus === 'active' || variantStatus === 'inactive'
@@ -70,8 +63,6 @@ export default function AdminVariantsPage() {
 
   const items = Array.isArray(data?.data) ? data.data : [];
   const meta = data?.meta;
-  const colors = Array.isArray(filterOpts?.data?.colors) ? filterOpts.data.colors : [];
-  const sizes = Array.isArray(filterOpts?.data?.sizes) ? filterOpts.data.sizes : [];
   const products = Array.isArray(productsData?.data) ? productsData.data : [];
 
   const tableRows: VariantRow[] = items.map((i) => ({
@@ -80,7 +71,7 @@ export default function AdminVariantsPage() {
     rowId: i.variantId ?? i.id,
   }));
 
-  const filterCount = [stock, color, size, productId, variantStatus].filter(Boolean).length;
+  const filterCount = [stock, productId, variantStatus].filter(Boolean).length;
 
   const runBulk = async (payload: { stock?: number; price?: number }) => {
     if (selected.size === 0) return;
@@ -102,13 +93,11 @@ export default function AdminVariantsPage() {
         search={searchInput}
         onSearchChange={setSearchInput}
         onSearchSubmit={() => push({ search: searchInput, page: '1' })}
-        searchPlaceholder="SKU, product name..."
+        searchPlaceholder="Mã SKU, tên sản phẩm..."
         filterCount={filterCount}
         onClearFilters={() =>
           push({
             stock: '',
-            color: '',
-            size: '',
             productId: '',
             variantStatus: '',
             page: '1',
@@ -126,34 +115,6 @@ export default function AdminVariantsPage() {
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
-                  </option>
-                ))}
-              </Select>
-            </AdminFilterField>
-            <AdminFilterField label={vi.shop.color}>
-              <Select
-                className="h-10"
-                value={color}
-                onChange={(e) => push({ color: e.target.value, page: '1' })}
-              >
-                <option value="">{vi.admin.all}</option>
-                {colors.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            </AdminFilterField>
-            <AdminFilterField label={vi.shop.size}>
-              <Select
-                className="h-10"
-                value={size}
-                onChange={(e) => push({ size: e.target.value, page: '1' })}
-              >
-                <option value="">{vi.admin.all}</option>
-                {sizes.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
                   </option>
                 ))}
               </Select>
@@ -275,14 +236,12 @@ export default function AdminVariantsPage() {
             render: (r) => r.variantSku ?? r.sku,
           },
           {
-            key: 'color',
-            header: vi.shop.color,
-            render: (r) => getVariantColor(r.variantOptions) ?? '—',
-          },
-          {
-            key: 'size',
-            header: vi.shop.size,
-            render: (r) => getVariantSize(r.variantOptions) ?? '—',
+            key: 'options',
+            header: vi.product.optionColumn,
+            render: (r) =>
+              Object.entries(r.variantOptions ?? {})
+                .map(([name, value]) => `${name}: ${value}`)
+                .join(', ') || '—',
           },
           {
             key: 'variantPrice',

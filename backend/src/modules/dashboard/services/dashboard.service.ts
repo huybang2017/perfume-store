@@ -18,7 +18,12 @@ export class DashboardService {
 
   async getStats() {
     const [[userCount], [productCount], [orderCount]] = await Promise.all([
-      this.db.select({ count: sql<number>`count(*)` }).from(users),
+      this.db
+        .select({
+          count: sql<number>`count(*)`,
+          customers: sql<number>`count(*) filter (where ${users.role} = 'customer')`,
+        })
+        .from(users),
       this.db.select({ count: sql<number>`count(*)` }).from(products),
       this.db.select({ count: sql<number>`count(*)` }).from(orders),
     ]);
@@ -34,6 +39,7 @@ export class DashboardService {
 
     return successResponse({
       totalUsers: Number(userCount?.count ?? 0),
+      totalCustomers: Number(userCount?.customers ?? 0),
       totalProducts: Number(productCount?.count ?? 0),
       totalOrders: Number(orderCount?.count ?? 0),
       revenue: Number(revenueRow?.revenue ?? 0),

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { OrderStatus, UserRole } from '../../../common/constants';
-import { MSG } from '../../../common/i18n/messages.en';
+import { MSG } from '../../../common/i18n/messages.vi';
 import { BusinessException } from '../../../common/exceptions/business.exception';
 import {
   paginationMeta,

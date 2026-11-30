@@ -30,13 +30,13 @@ export function KpiCard({
   return (
     <Card className="hover:shadow-[var(--shadow-md)]">
       <CardContent className="p-6">
-        <div className="flex items-start justify-between">
-          <div className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-3">
             <p className="text-sm font-medium text-text-secondary">{label}</p>
             {isLoading ? (
               <Skeleton className="h-9 w-24" />
             ) : (
-              <p className="text-3xl font-semibold tracking-tight text-text-primary">
+              <p className="text-2xl font-semibold tracking-tight text-text-primary">
                 {value ?? '—'}
               </p>
             )}
@@ -46,7 +46,7 @@ export function KpiCard({
           </div>
           <div
             className={cn(
-              'flex h-11 w-11 items-center justify-center rounded-xl',
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
               accentStyles[accent],
             )}
           >

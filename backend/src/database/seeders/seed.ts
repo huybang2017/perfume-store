@@ -367,7 +367,7 @@ function buildOrders(catalog: ReturnType<typeof buildCatalog>) {
       });
       lastAt = at;
     };
-    addStep('pending', placedAt, 'Order placed');
+    addStep('pending', placedAt, 'Đơn hàng đã được tạo');
 
     const paidBeforeApproval = ['bank', 'bank_refunded', 'vnpay'].includes(demo.payment);
     const approvedAt = approved ? plusHours(placedAt, autoApproved ? 0.1 : STEP_HOURS.confirmed) : null;

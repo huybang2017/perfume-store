@@ -7,7 +7,7 @@ import {
   eq,
   gte,
   inArray,
-  like,
+  ilike,
   lt,
   or,
   sql,
@@ -102,7 +102,7 @@ export class OrderRepository extends BaseRepository {
         id: randomUUID(),
         orderId: order.id,
         status: order.status ?? 'pending',
-        note: 'Order placed',
+        note: 'Đơn hàng đã được tạo',
       });
     });
     return (await this.findById(order.id))!;
@@ -127,10 +127,10 @@ export class OrderRepository extends BaseRepository {
       const productMatches = await this.db
         .selectDistinct({ orderId: orderItems.orderId })
         .from(orderItems)
-        .where(like(orderItems.productName, `%${search}%`));
+        .where(ilike(orderItems.productName, `%${search}%`));
       const productOrderIds = productMatches.map((r) => r.orderId);
       searchFilter = or(
-        like(orders.orderNumber, `%${search}%`),
+        ilike(orders.orderNumber, `%${search}%`),
         productOrderIds.length
           ? inArray(orders.id, productOrderIds)
           : undefined,

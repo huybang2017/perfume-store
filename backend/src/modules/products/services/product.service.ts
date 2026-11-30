@@ -5,7 +5,7 @@ import {
   ProductStatus,
 } from '../../../common/constants/product-status';
 import { BusinessException } from '../../../common/exceptions/business.exception';
-import { MSG } from '../../../common/i18n/messages.en';
+import { MSG } from '../../../common/i18n/messages.vi';
 import {
   paginationMeta,
   successResponse,
@@ -57,7 +57,7 @@ export class ProductService {
       resolved.maxPrice != null &&
       resolved.minPrice > resolved.maxPrice
     ) {
-      throw new BusinessException('Invalid price range');
+      throw new BusinessException('Khoảng giá không hợp lệ');
     }
 
     const { data, total } = await this.productRepository.findAll(resolved);
@@ -282,7 +282,7 @@ export class ProductService {
 
   async create(dto: CreateProductDto) {
     const existing = await this.productRepository.findBySlug(dto.slug);
-    if (existing) throw new BusinessException('Slug already exists');
+    if (existing) throw new BusinessException('Đường dẫn (slug) đã tồn tại');
 
     const productId = randomUUID();
     const status = dto.status ?? ProductStatus.DRAFT;

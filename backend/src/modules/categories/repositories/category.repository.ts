@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { asc, desc, eq, like, sql } from 'drizzle-orm';
+import { asc, desc, eq, ilike, sql } from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import { categories, NewCategory } from '../../../database/schema/categories';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
@@ -43,7 +43,7 @@ export class CategoryRepository extends BaseRepository {
     const limit = query.limit ?? 10;
     const offset = (page - 1) * limit;
     const where = query.search
-      ? like(categories.name, `%${query.search}%`)
+      ? ilike(categories.name, `%${query.search}%`)
       : undefined;
     const orderFn = query.sortOrder === 'asc' ? asc : desc;
 

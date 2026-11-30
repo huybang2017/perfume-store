@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { and, desc, eq, like, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, sql } from 'drizzle-orm';
 import { BaseRepository } from '../../../common/repositories/base.repository';
 import {
   payments,
@@ -103,7 +103,7 @@ export class PaymentRepository extends BaseRepository {
       query.status ? eq(payments.paymentStatus, query.status) : undefined,
       query.method ? eq(payments.paymentMethod, query.method) : undefined,
       query.search
-        ? like(payments.transactionId, `%${query.search}%`)
+        ? ilike(payments.transactionId, `%${query.search}%`)
         : undefined,
     ].filter(Boolean);
 

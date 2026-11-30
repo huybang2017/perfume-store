@@ -23,7 +23,7 @@ export function Footer() {
           <div className="lg:col-span-4">
             <Link href={ROUTES.home} className="inline-flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-sm bg-primary text-sm font-bold text-white shadow-sm">
-                S
+                P
               </span>
               <span className="text-xl font-serif font-bold tracking-widest">{vi.brand.name.toUpperCase()}</span>
             </Link>

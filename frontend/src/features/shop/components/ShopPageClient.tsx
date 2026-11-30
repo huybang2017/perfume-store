@@ -138,7 +138,7 @@ export function ShopPageClient() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20">
       <div className="mb-16 text-center">
         <span className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-4 block">
-          Collection
+          Bộ sưu tập
         </span>
         <h1 className="text-4xl md:text-5xl font-serif font-bold text-secondary tracking-widest uppercase">
           {vi.shop.title}

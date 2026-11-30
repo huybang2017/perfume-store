@@ -65,7 +65,7 @@ export class AccountService {
 
   async updateAddress(userId: string, id: string, dto: UpdateAddressDto) {
     const existing = await this.addressRepository.findByIdForUser(id, userId);
-    if (!existing) throw new BusinessException('Address not found', 404);
+    if (!existing) throw new BusinessException('Không tìm thấy địa chỉ', 404);
 
     if (dto.isDefault) {
       await this.addressRepository.clearDefaultForUser(userId);
@@ -86,7 +86,7 @@ export class AccountService {
 
   async deleteAddress(userId: string, id: string) {
     const existing = await this.addressRepository.findByIdForUser(id, userId);
-    if (!existing) throw new BusinessException('Address not found', 404);
+    if (!existing) throw new BusinessException('Không tìm thấy địa chỉ', 404);
     await this.addressRepository.delete(id, userId);
     return successResponse(null, 'Address deleted');
   }

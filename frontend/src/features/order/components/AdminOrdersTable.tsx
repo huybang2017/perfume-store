@@ -35,7 +35,7 @@ import {
   useCancelOrderMutation,
 } from '@/store/api/orderApi';
 import type { Order, OrderStatus } from '@/types/api';
-import { formatDate, formatVND, vi } from '@/lib/i18n';
+import { formatDate, formatPaymentMethod, formatPaymentStatus, formatVND, vi } from '@/lib/i18n';
 import { ApiErrorAlert } from '@/components/common/ApiErrorAlert';
 import { orderStatusConfig } from '@/lib/design';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -240,7 +240,7 @@ export function AdminOrdersTable() {
         search={searchInput}
         onSearchChange={setSearchInput}
         onSearchSubmit={() => push({ search: searchInput, page: '1' })}
-        searchPlaceholder="Order code, customer name, phone..."
+        searchPlaceholder="Mã đơn, tên khách, số điện thoại..."
         sortValue={sort}
         sortOptions={sortOptions}
         onSortChange={(v) => push({ sort: v, page: '1' })}
@@ -284,10 +284,10 @@ export function AdminOrdersTable() {
                 onChange={(e) => push({ paymentStatus: e.target.value, page: '1' })}
               >
                 <option value="">{vi.admin.all}</option>
-                <option value="unpaid">Unpaid</option>
-                <option value="processing">Processing</option>
-                <option value="paid">Paid</option>
-                <option value="refunded">Refunded</option>
+                <option value="unpaid">Chưa thanh toán</option>
+                <option value="processing">Đang xử lý</option>
+                <option value="paid">Đã thanh toán</option>
+                <option value="refunded">Đã hoàn tiền</option>
               </Select>
             </AdminFilterField>
             <AdminFilterField label={vi.admin.paymentMethod}>
@@ -298,7 +298,7 @@ export function AdminOrdersTable() {
               >
                 <option value="">{vi.admin.all}</option>
                 <option value="COD">COD</option>
-                <option value="BANK_TRANSFER">Bank transfer</option>
+                <option value="BANK_TRANSFER">Chuyển khoản</option>
                 <option value="VNPAY">VNPay</option>
                 <option value="MOMO">MoMo</option>
               </Select>
@@ -364,7 +364,7 @@ export function AdminOrdersTable() {
               key: 'paymentStatus',
               header: vi.admin.paymentStatus,
               render: (r) => (
-                <span className="text-sm capitalize">{r.paymentStatus ?? '—'}</span>
+                <span className="text-sm">{formatPaymentStatus(r.paymentStatus)}</span>
               ),
             },
             {
@@ -505,10 +505,10 @@ export function AdminOrdersTable() {
 
                 <div className="rounded-xl bg-slate-50 p-4 text-sm">
                   <p className="mb-1 text-slate-600">
-                    {vi.order.paymentMethod}: {order.paymentMethod ?? '—'}
+                    {vi.order.paymentMethod}: {formatPaymentMethod(order.paymentMethod)}
                   </p>
                   <p className="mb-2 text-slate-600">
-                    {vi.admin.paymentStatus}: {order.paymentStatus ?? '—'}
+                    {vi.admin.paymentStatus}: {formatPaymentStatus(order.paymentStatus)}
                   </p>
                   <div className="flex justify-between border-t border-slate-200 pt-2 font-semibold">
                     <span>{vi.checkout.total}</span>

@@ -15,11 +15,22 @@ export interface InvoiceFilters extends DayRange {
   limit: number;
 }
 
+/**
+ * Trang đặt hàng gửi cả các phần rời (street, ward...) lẫn chuỗi gộp
+ * (address, city), nên không được nối tất cả các khoá với nhau.
+ */
 function formatAddress(address: Record<string, string>): string {
-  return ['street', 'address', 'ward', 'district', 'province', 'city']
-    .map((key) => address[key]?.trim())
-    .filter(Boolean)
-    .join(', ');
+  const parts = [
+    address.street,
+    address.ward,
+    address.district,
+    address.province || address.city,
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean);
+  return address.street?.trim()
+    ? parts.join(', ')
+    : (address.address ?? '').trim() || parts.join(', ');
 }
 
 @Injectable()

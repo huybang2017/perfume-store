@@ -160,7 +160,7 @@ export function ShopFiltersPanel({
 
       <div className="space-y-2">
         <Label>{vi.shop.price}</Label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <Input
             type="number"
             min={0}

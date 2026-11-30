@@ -27,7 +27,7 @@ export class CategoryService {
 
   async findOne(id: string) {
     const category = await this.categoryRepository.findById(id);
-    if (!category) throw new BusinessException('Category not found', 404);
+    if (!category) throw new BusinessException('Không tìm thấy danh mục', 404);
     return successResponse(category);
   }
 
@@ -48,7 +48,7 @@ export class CategoryService {
       ...dto,
       ...(dto.parentId !== undefined && { parentId: dto.parentId || null }),
     });
-    if (!category) throw new BusinessException('Category not found', 404);
+    if (!category) throw new BusinessException('Không tìm thấy danh mục', 404);
     return successResponse(category, 'Category updated');
   }
 

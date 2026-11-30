@@ -46,7 +46,7 @@ export function AdminHeader({ area, onMenuClick }: AdminHeaderProps) {
           size="icon"
           className="md:hidden"
           onClick={onMenuClick}
-          aria-label="Open menu"
+          aria-label="Mở menu"
         >
           <Menu className="h-5 w-5" />
         </Button>

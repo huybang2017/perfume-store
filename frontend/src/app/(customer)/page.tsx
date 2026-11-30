@@ -47,7 +47,7 @@ export default function HomePage() {
             className="relative z-10"
           >
             <motion.span variants={fadeInUp} className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-6 block">
-              Essential Oil & Perfume
+              Nước hoa & bản chiết
             </motion.span>
             <motion.h1 variants={fadeInUp} className="text-5xl md:text-7xl font-serif font-bold text-white tracking-widest mb-6">
               {vi.brand.name.toUpperCase()}
@@ -92,7 +92,7 @@ export default function HomePage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&q=80&w=1000"
-              alt="Luxury Perfume"
+              alt="Chai nước hoa"
               className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-90"
             />
             <div className="absolute inset-5 border border-white/20 pointer-events-none transition-all duration-1000 group-hover:inset-4"></div>
@@ -105,18 +105,18 @@ export default function HomePage() {
             className="space-y-8"
           >
             <motion.span variants={fadeInUp} className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] block">
-              The Art of Fragrance
+              Nghệ thuật mùi hương
             </motion.span>
             <motion.h2 variants={fadeInUp} className="text-4xl md:text-5xl font-serif font-bold text-secondary leading-tight tracking-wide">
-              Complement your <br /> personality
+              Tôn lên <br /> cá tính của bạn
             </motion.h2>
             <motion.p variants={fadeInUp} className="text-text-secondary font-serif leading-relaxed text-lg italic">
-              Our perfume collection is carefully curated to bring you the most exquisite and unique scents from around the world. Each bottle tells a story of elegance and sophistication.
+              Bộ sưu tập nước hoa được tuyển chọn kỹ, mang đến những mùi hương tinh tế và khác biệt. Mỗi chai là một câu chuyện về sự thanh lịch.
             </motion.p>
             <motion.div variants={fadeInUp}>
               <Link href={ROUTES.company.ourStory} className="inline-block pt-4 group">
                 <span className="text-secondary text-[10px] font-bold uppercase tracking-[0.2em] border-b border-primary pb-2 group-hover:text-primary transition-colors duration-300">
-                  Discover Our Story
+                  Câu chuyện của chúng tôi
                 </span>
               </Link>
             </motion.div>
@@ -137,7 +137,7 @@ export default function HomePage() {
           className="mb-20 flex flex-col items-center text-center"
         >
           <span className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-4 block">
-            Featured
+            Nổi bật
           </span>
           <h2 className="text-3xl font-serif font-bold text-secondary tracking-widest uppercase">
             {vi.home.featured}
@@ -194,18 +194,18 @@ export default function HomePage() {
           className="relative mx-auto max-w-4xl px-4 text-center z-10"
         >
           <motion.span variants={fadeInUp} className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-6 block">
-            Exclusive
+            Dành cho bạn
           </motion.span>
           <motion.h2 variants={fadeInUp} className="text-5xl md:text-7xl font-serif font-bold text-white tracking-widest mb-8 leading-tight">
-            Find Your <br /> Signature Scent
+            Tìm mùi hương <br /> của riêng bạn
           </motion.h2>
           <motion.p variants={fadeInUp} className="text-gray-400 font-serif italic text-lg md:text-xl mb-14 max-w-2xl mx-auto">
-            Experience the luxury of premium fragrances crafted for those who appreciate the finer things in life.
+            Trải nghiệm những mùi hương cao cấp dành cho người yêu sự tinh tế.
           </motion.p>
           <motion.div variants={fadeInUp}>
             <Link href={ROUTES.shop}>
               <Button size="lg" className="bg-primary hover:bg-primary-hover text-white px-14 py-7 rounded-sm uppercase tracking-[0.2em] text-[10px] font-bold transition-all duration-500 shadow-xl shadow-primary/20 hover:shadow-primary/40">
-                Explore Collection
+                Khám phá bộ sưu tập
               </Button>
             </Link>
           </motion.div>

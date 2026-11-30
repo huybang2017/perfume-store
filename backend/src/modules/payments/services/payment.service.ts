@@ -7,7 +7,7 @@ import {
   PAYMENT_METHOD_LABELS,
 } from '../../../common/constants/payment.constants';
 import { OrderStatus } from '../../../common/constants';
-import { MSG } from '../../../common/i18n/messages.en';
+import { MSG } from '../../../common/i18n/messages.vi';
 import { BusinessException } from '../../../common/exceptions/business.exception';
 import {
   paginationMeta,
@@ -120,7 +120,7 @@ export class PaymentService {
     await this.paymentRepository.addHistory(
       payment.id,
       status,
-      `Payment initialized: ${PAYMENT_METHOD_LABELS[method]}`,
+      `Khởi tạo thanh toán: ${PAYMENT_METHOD_LABELS[method]}`,
     );
 
     const methodSlug: Record<PaymentMethod, string> = {
@@ -290,9 +290,9 @@ export class PaymentService {
 
   async refundPayment(paymentId: string, note?: string) {
     const payment = await this.paymentRepository.findById(paymentId);
-    if (!payment) throw new BusinessException('Payment not found', 404);
+    if (!payment) throw new BusinessException('Không tìm thấy giao dịch thanh toán', 404);
     if (payment.paymentStatus !== PaymentStatus.PAID) {
-      throw new BusinessException('Only completed payments can be refunded');
+      throw new BusinessException('Chỉ hoàn tiền được giao dịch đã thanh toán');
     }
 
     await this.paymentRepository.update(paymentId, {
@@ -405,12 +405,12 @@ export class PaymentService {
     adminNote?: string,
   ) {
     const payment = await this.paymentRepository.findById(paymentId);
-    if (!payment) throw new BusinessException('Payment not found', 404);
+    if (!payment) throw new BusinessException('Không tìm thấy giao dịch thanh toán', 404);
     if (payment.paymentMethod !== PaymentMethod.BANK_TRANSFER) {
-      throw new BusinessException('Only bank transfer payments can be confirmed');
+      throw new BusinessException('Chỉ xác nhận được giao dịch chuyển khoản');
     }
     if (payment.paymentStatus === PaymentStatus.PAID) {
-      throw new BusinessException('Payment already confirmed');
+      throw new BusinessException('Giao dịch đã được xác nhận');
     }
 
     const { warning } = await this.markPaid(
@@ -435,7 +435,7 @@ export class PaymentService {
   async findByOrder(orderId: string, userId: string, role: string) {
     await this.orderService.findOne(orderId, userId, role);
     const payment = await this.paymentRepository.findByOrderId(orderId);
-    if (!payment) throw new BusinessException('Payment not found', 404);
+    if (!payment) throw new BusinessException('Không tìm thấy giao dịch thanh toán', 404);
     const history = await this.paymentRepository.getHistory(payment.id);
     const order = await this.orderRepository.findById(orderId);
     return successResponse(
@@ -481,7 +481,7 @@ export class PaymentService {
 
   async findOne(id: string) {
     const payment = await this.paymentRepository.findById(id);
-    if (!payment) throw new BusinessException('Payment not found', 404);
+    if (!payment) throw new BusinessException('Không tìm thấy giao dịch thanh toán', 404);
     const history = await this.paymentRepository.getHistory(payment.id);
     const order = await this.orderRepository.findById(payment.orderId);
     return successResponse(
@@ -493,7 +493,7 @@ export class PaymentService {
 
   async demoConfirmGateway(orderId: string, userId: string) {
     const payment = await this.paymentRepository.findByOrderId(orderId);
-    if (!payment) throw new BusinessException('Payment not found', 404);
+    if (!payment) throw new BusinessException('Không tìm thấy giao dịch thanh toán', 404);
     const order = await this.orderRepository.findById(orderId);
     if (!order || order.userId !== userId) {
       throw new BusinessException(MSG.ORDER_NOT_FOUND, 404);

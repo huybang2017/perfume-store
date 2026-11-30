@@ -47,7 +47,7 @@ export function ProductCard({
           </div>
           <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300 bg-white/90 backdrop-blur-sm">
              <Button variant="default" className="w-full h-8 text-[10px] uppercase tracking-widest font-bold rounded-sm">
-               Quick View
+               Xem nhanh
              </Button>
           </div>
         </div>
