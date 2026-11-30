@@ -24,7 +24,7 @@ import {
 import { productVariants } from '../../../database/schema/product-variants';
 import { orderItems, orders } from '../../../database/schema/orders';
 import { ProductQueryDto, ProductSortOption } from '../dto/product-query.dto';
-import type { DbExecutor } from '../../../database';
+import { variantStock } from '../utils/stock.sql';
 
 export interface ResolvedProductQuery extends ProductQueryDto {
   categoryId?: string;
@@ -79,44 +79,13 @@ export class ProductRepository extends BaseRepository {
     await this.db.delete(products).where(eq(products.id, id));
   }
 
-  /**
-   * Only for legacy order lines without a variant.
-   * Atomic decrement — returns undefined if insufficient stock.
-   */
-  async decrementStock(
-    id: string,
-    quantity: number,
-    db: DbExecutor = this.db,
-  ): Promise<Product | undefined> {
-    const [updated] = await db
-      .update(products)
-      .set({ stock: sql`${products.stock} - ${quantity}` })
-      .where(and(eq(products.id, id), gte(products.stock, quantity)))
-      .returning();
-    return updated;
-  }
-
-  /** Only for legacy order lines without a variant. */
-  async restoreStock(
-    id: string,
-    quantity: number,
-    db: DbExecutor = this.db,
-  ): Promise<Product | undefined> {
-    const [updated] = await db
-      .update(products)
-      .set({ stock: sql`${products.stock} + ${quantity}` })
-      .where(eq(products.id, id))
-      .returning();
-    return updated;
-  }
-
   private variantAggSubquery() {
     return this.db
       .select({
         productId: productVariants.productId,
         priceMin: sql<string>`MIN(${productVariants.price})`.as('price_min'),
         priceMax: sql<string>`MAX(${productVariants.price})`.as('price_max'),
-        totalStock: sql<number>`COALESCE(SUM(${productVariants.stock}), 0)`.as(
+        totalStock: sql<number>`COALESCE(SUM(${variantStock}), 0)`.as(
           'total_stock',
         ),
       })
@@ -184,10 +153,10 @@ export class ProductRepository extends BaseRepository {
           ? eq(products.isActive, query.isActive)
           : undefined,
       query.inStock === true
-        ? sql`COALESCE(${agg.totalStock}, ${products.stock}) > 0`
+        ? sql`COALESCE(${agg.totalStock}, 0) > 0`
         : undefined,
       query.inStock === false
-        ? sql`COALESCE(${agg.totalStock}, ${products.stock}) <= 0`
+        ? sql`COALESCE(${agg.totalStock}, 0) <= 0`
         : undefined,
       this.priceFilter(query.minPrice, query.maxPrice),
       query.search
@@ -233,7 +202,7 @@ export class ProductRepository extends BaseRepository {
         product: r.product,
         priceMin: Number(r.priceMin ?? r.product.price),
         priceMax: Number(r.priceMax ?? r.product.price),
-        totalStock: Number(r.totalStock ?? r.product.stock),
+        totalStock: Number(r.totalStock ?? 0),
       })),
       total: Number(countResult[0]?.count ?? 0),
     };
@@ -266,7 +235,7 @@ export class ProductRepository extends BaseRepository {
         total: sql<number>`count(*)`,
         active: sql<number>`sum(case when ${products.isActive} then 1 else 0 end)`,
         featured: sql<number>`sum(case when ${products.isFeatured} then 1 else 0 end)`,
-        outOfStock: sql<number>`sum(case when COALESCE(${agg.totalStock}, ${products.stock}) <= 0 then 1 else 0 end)`,
+        outOfStock: sql<number>`sum(case when COALESCE(${agg.totalStock}, 0) <= 0 then 1 else 0 end)`,
       })
       .from(products)
       .leftJoin(agg, eq(products.id, agg.productId));
@@ -346,7 +315,7 @@ export class ProductRepository extends BaseRepository {
               productId: productVariants.productId,
               priceMin: sql<string>`MIN(${productVariants.price})`,
               priceMax: sql<string>`MAX(${productVariants.price})`,
-              totalStock: sql<number>`COALESCE(SUM(${productVariants.stock}), 0)`,
+              totalStock: sql<number>`COALESCE(SUM(${variantStock}), 0)`,
             })
             .from(productVariants)
             .where(
@@ -376,7 +345,7 @@ export class ProductRepository extends BaseRepository {
           product: r.product,
           priceMin: a?.priceMin ?? Number(r.product.price),
           priceMax: a?.priceMax ?? Number(r.product.price),
-          totalStock: a?.totalStock ?? r.product.stock,
+          totalStock: a?.totalStock ?? 0,
         };
       }),
       total: Number(countResult[0]?.count ?? 0),

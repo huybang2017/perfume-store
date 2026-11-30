@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -24,18 +25,21 @@ import type { Actor } from '../services/user.service';
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
+  @RequirePermission('customers.view')
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getStats(@CurrentUser() actor: Actor, @Query('role') role?: string) {
     return this.userService.getStats(actor, role);
   }
 
+  @RequirePermission('customers.view')
   @Get()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   findAll(@CurrentUser() actor: Actor, @Query() query: UserQueryDto) {
     return this.userService.findAll(actor, query);
   }
 
+  @RequirePermission('customers.view')
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   findOne(@CurrentUser() actor: Actor, @Param('id') id: string) {

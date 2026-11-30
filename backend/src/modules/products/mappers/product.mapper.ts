@@ -72,7 +72,7 @@ export class ProductMapper {
     const images = extras?.images ?? (product.images as string[]) ?? [];
     const priceMin = extras?.priceMin ?? Number(product.price);
     const priceMax = extras?.priceMax ?? Number(product.price);
-    const totalStock = extras?.totalStock ?? product.stock;
+    const totalStock = extras?.totalStock ?? 0;
     const variants = extras?.variants;
     const options = extras?.options;
 

@@ -35,7 +35,6 @@ export default function AdminVariantsPage() {
   const variantStatus = searchParams.get('variantStatus') ?? '';
 
   const [searchInput, setSearchInput] = useState(search);
-  const [bulkStock, setBulkStock] = useState('');
   const [bulkPrice, setBulkPrice] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -73,11 +72,10 @@ export default function AdminVariantsPage() {
 
   const filterCount = [stock, productId, variantStatus].filter(Boolean).length;
 
-  const runBulk = async (payload: { stock?: number; price?: number }) => {
+  const runBulk = async (payload: { price: number }) => {
     if (selected.size === 0) return;
     await bulkVariants({ variantIds: [...selected], ...payload });
     setSelected(new Set());
-    setBulkStock('');
     setBulkPrice('');
     refetch();
   };
@@ -163,24 +161,6 @@ export default function AdminVariantsPage() {
         }}
         bulkBar={
           <div className="flex flex-wrap items-center gap-2">
-            <Input
-              type="number"
-              className="h-8 w-24"
-              placeholder={vi.admin.stock}
-              value={bulkStock}
-              onChange={(e) => setBulkStock(e.target.value)}
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={bulkLoading || selected.size === 0 || !bulkStock}
-              onClick={() => {
-                const n = parseInt(bulkStock, 10);
-                if (!isNaN(n)) runBulk({ stock: n });
-              }}
-            >
-              {vi.admin.bulkStock}
-            </Button>
             <Input
               type="number"
               className="h-8 w-32"

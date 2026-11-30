@@ -12,12 +12,15 @@ import {
 } from '@/components/admin';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  AdjustStockDialog,
+  ReceiveStockDialog,
+} from '@/features/admin/components/StockDialogs';
+import { ProfitNote } from '@/components/common/ProfitNote';
 import { Select } from '@/components/ui/select';
 import {
   useGetInventoryQuery,
   useGetInventoryStatsQuery,
-  useUpdateStockMutation,
   type InventoryItem,
 } from '@/store/api/inventoryApi';
 import { useGetCategoriesQuery } from '@/store/api/categoryApi';
@@ -37,7 +40,10 @@ export default function AdminInventoryPage() {
   const sort = searchParams.get('sort') ?? 'stock_asc';
 
   const [searchInput, setSearchInput] = useState(search);
-  const [editing, setEditing] = useState<Record<string, string>>({});
+  const [dialog, setDialog] = useState<{
+    type: 'receive' | 'adjust';
+    item: InventoryItem;
+  } | null>(null);
 
   const push = (patch: Record<string, string>) => {
     const p = new URLSearchParams(searchParams.toString());
@@ -47,7 +53,7 @@ export default function AdminInventoryPage() {
   };
 
   const { data: statsData, isLoading: statsLoading } = useGetInventoryStatsQuery();
-  const { data, isLoading, isError, refetch } = useGetInventoryQuery({
+  const { data, isLoading, isError } = useGetInventoryQuery({
     page,
     limit,
     search: search || undefined,
@@ -58,23 +64,14 @@ export default function AdminInventoryPage() {
   });
   const { data: catData } = useGetCategoriesQuery({ page: 1, limit: 100 });
   const { data: brandData } = useGetBrandsQuery({ page: 1, limit: 100 });
-  const [updateStock] = useUpdateStockMutation();
 
-  const items = Array.isArray(data?.data) ? data.data : [];
+  // Mỗi dòng là một biến thể: khoá theo biến thể, không theo sản phẩm
+  const items = (Array.isArray(data?.data) ? data.data : []).map((item) => ({
+    ...item,
+    id: item.variantId ?? item.id,
+  }));
   const meta = data?.meta;
   const filterCount = [stockFilter !== 'all' ? stockFilter : '', categoryId, brandId].filter(Boolean).length;
-
-  const handleSave = async (productId: string) => {
-    const stock = parseInt(editing[productId], 10);
-    if (isNaN(stock) || stock < 0) return;
-    await updateStock({ productId, stock });
-    setEditing((prev) => {
-      const next = { ...prev };
-      delete next[productId];
-      return next;
-    });
-    refetch();
-  };
 
   return (
     <div>
@@ -169,32 +166,42 @@ export default function AdminInventoryPage() {
               const variant =
                 stock === 0 ? 'default' : stock <= 10 ? 'warning' : 'success';
               return (
-                <Badge variant={variant}>
+                <Badge variant={variant} className="whitespace-nowrap">
                   {stock} {vi.admin.units}
                 </Badge>
               );
             },
           },
           {
+            key: 'purchasePrice',
+            header: 'Giá mua',
+            render: (r) => (r.purchasePrice != null ? formatVND(r.purchasePrice) : '—'),
+          },
+          {
+            key: 'supplierName',
+            header: 'Nhà cung cấp',
+            render: (r) => r.supplierName ?? '—',
+          },
+          {
             key: 'variantPrice',
-            header: vi.admin.price,
-            render: (r) => formatVND(r.variantPrice ?? r.priceMin ?? 0),
+            header: 'Giá bán',
+            render: (r) => (
+              <div>
+                {formatVND(r.variantPrice ?? r.priceMin ?? 0)}
+                <ProfitNote price={r.variantPrice ?? 0} purchasePrice={r.purchasePrice} />
+              </div>
+            ),
           },
           {
             key: 'id',
-            header: vi.admin.adjustStock,
+            header: vi.common.actions,
             render: (r) => (
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  className="h-9 w-24"
-                  value={editing[r.id] ?? String(r.variantStock ?? r.stock)}
-                  onChange={(e) =>
-                    setEditing((prev) => ({ ...prev, [r.id]: e.target.value }))
-                  }
-                />
-                <Button size="sm" variant="secondary" onClick={() => handleSave(r.id)}>
-                  {vi.common.save}
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <Button size="sm" onClick={() => setDialog({ type: 'receive', item: r })}>
+                  Nhập hàng
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'adjust', item: r })}>
+                  Kiểm kê
                 </Button>
               </div>
             ),
@@ -210,6 +217,13 @@ export default function AdminInventoryPage() {
         onPageChange={(p) => push({ page: String(p) })}
         onPageSizeChange={(size) => push({ limit: String(size), page: '1' })}
       />
+
+      {dialog?.type === 'receive' && (
+        <ReceiveStockDialog item={dialog.item} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === 'adjust' && (
+        <AdjustStockDialog item={dialog.item} onClose={() => setDialog(null)} />
+      )}
     </div>
   );
 }

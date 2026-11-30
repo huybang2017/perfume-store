@@ -39,6 +39,8 @@ import { formatDate, formatPaymentMethod, formatPaymentStatus, formatVND, vi } f
 import { ApiErrorAlert } from '@/components/common/ApiErrorAlert';
 import { orderStatusConfig } from '@/lib/design';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useAuth } from '@/hooks/useAuth';
+import { can } from '@/lib/permissions';
 import { useSalesPaths } from '@/features/invoice/useSalesPaths';
 import { useGetInvoiceByOrderQuery } from '@/store/api/invoiceApi';
 import { apiErrorMessage } from '@/lib/api-error-message';
@@ -81,6 +83,9 @@ export function AdminOrdersTable() {
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const paths = useSalesPaths();
+  const { user } = useAuth();
+  const mayApprove = can(user, 'orders.approve');
+  const mayCancel = can(user, 'orders.cancel');
 
   const push = useCallback(
     (patch: Record<string, string>) => {
@@ -335,12 +340,16 @@ export function AdminOrdersTable() {
           onRowClick={(row) => openOrder(row.id)}
           bulkBar={
             <>
-              <Button size="sm" onClick={() => runBulk('confirm')}>
-                {viInvoices.orders.bulkApprove}
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => runBulk('cancel')}>
-                {vi.admin.bulkCancel}
-              </Button>
+              {mayApprove && (
+                <Button size="sm" onClick={() => runBulk('confirm')}>
+                  {viInvoices.orders.bulkApprove}
+                </Button>
+              )}
+              {mayCancel && (
+                <Button size="sm" variant="danger" onClick={() => runBulk('cancel')}>
+                  {vi.admin.bulkCancel}
+                </Button>
+              )}
             </>
           }
           columns={[
@@ -385,12 +394,12 @@ export function AdminOrdersTable() {
                   <Button variant="outline" size="sm" onClick={() => openOrder(r.id)}>
                     {vi.admin.viewDetail}
                   </Button>
-                  {r.status === 'pending' && (
+                  {mayApprove && r.status === 'pending' && (
                     <Button size="sm" className="whitespace-nowrap" disabled={busy} onClick={() => changeStatus(r.id, 'confirmed')}>
                       {viInvoices.orders.approve}
                     </Button>
                   )}
-                  {canCancelOrder(r.status) && (
+                  {mayCancel && canCancelOrder(r.status) && (
                     <Button variant="ghost" size="sm" onClick={() => setCancelId(r.id)}>
                       {vi.common.cancel}
                     </Button>
@@ -461,7 +470,7 @@ export function AdminOrdersTable() {
                   <p className="mb-2 text-sm font-medium text-slate-600">{vi.common.status}</p>
                   <Select
                     value={order.status}
-                    disabled={busy || ORDER_TRANSITIONS[order.status].length === 0}
+                    disabled={busy || !mayApprove || ORDER_TRANSITIONS[order.status].length === 0}
                     onChange={(e) =>
                       changeStatus(order.id, e.target.value as OrderStatus)
                     }
@@ -520,7 +529,7 @@ export function AdminOrdersTable() {
           </SheetBody>
           {order && (invoice || canCancelOrder(order.status)) && (
             <SheetFooter className="space-y-2">
-              {order.status === 'pending' && (
+              {mayApprove && order.status === 'pending' && (
                 <Button
                   className="w-full"
                   disabled={busy}
@@ -538,7 +547,7 @@ export function AdminOrdersTable() {
                   </Link>
                 </Button>
               )}
-              {canCancelOrder(order.status) && (
+              {mayCancel && canCancelOrder(order.status) && (
                 <Button
                   variant="danger"
                   className="w-full"

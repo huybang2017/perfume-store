@@ -1,3 +1,6 @@
+import { roleFor } from '../../../common/constants/permissions';
+import type { PermissionHolder } from '../../../common/constants/permissions';
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -50,12 +53,12 @@ export class ChatController {
   @Post('chat/messages')
   async sendMessageAuth(
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
     @Body() dto: SendMessageDto,
   ) {
     const message = await this.chatService.sendMessage(
       userId,
-      role as 'customer' | 'admin' | 'staff',
+      roleFor(user, 'chat.support') as 'customer' | 'admin' | 'staff',
       dto,
     );
     return { success: true, message: 'Success', data: message };
@@ -92,6 +95,7 @@ export class ChatController {
   /* ── Admin ── */
 
   @ApiBearerAuth()
+  @RequirePermission('chat.support')
   @Get('admin/chat/conversations')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getAdminConversations() {
@@ -99,6 +103,7 @@ export class ChatController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('chat.support')
   @Get('chat/conversations')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getConversations() {
@@ -106,6 +111,7 @@ export class ChatController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('chat.support')
   @Get('admin/chat/conversations/:id/messages')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getAdminMessages(@Param('id') id: string) {
@@ -113,6 +119,7 @@ export class ChatController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('chat.support')
   @Post('admin/chat/conversations/:id/messages')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   async sendAdminMessage(
@@ -128,6 +135,7 @@ export class ChatController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('chat.support')
   @Post('admin/chat/conversations/:id/read')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   markRead(@Param('id') id: string) {
@@ -135,6 +143,7 @@ export class ChatController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('chat.support')
   @Get('chat/unread-count')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   unreadCount() {

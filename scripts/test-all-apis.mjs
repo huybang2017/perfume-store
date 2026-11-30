@@ -316,13 +316,7 @@ async function main() {
   await req('GET', '/vouchers?page=1', { token: adminToken });
   await req('GET', '/inventory/low-stock', { token: adminToken });
 
-  if (productId) {
-    await req('PATCH', `/inventory/${productId}/stock`, {
-      token: adminToken,
-      body: { stock: 100 },
-      label: 'PATCH /inventory/:productId/stock',
-    });
-  }
+  await req('GET', '/suppliers', { token: adminToken });
 
   if (orderId) {
     await req('PATCH', `/orders/${orderId}/status`, {

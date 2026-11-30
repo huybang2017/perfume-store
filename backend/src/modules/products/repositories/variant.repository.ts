@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, exists, getTableColumns, sql } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { BusinessException } from '../../../common/exceptions/business.exception';
 import { BaseRepository } from '../../../common/repositories/base.repository';
@@ -20,6 +20,9 @@ import {
   NewProductVariant,
 } from '../../../database/schema/product-variants';
 import { products } from '../../../database/schema/products';
+import { inventories, suppliers } from '../../../database/schema/inventory';
+import { variantStock } from '../utils/stock.sql';
+import { PriceMode, priceFromMarkup } from '../utils/pricing.util';
 import type { DbExecutor } from '../../../database';
 
 export interface VariantOptionInput {
@@ -32,7 +35,8 @@ export interface VariantInput {
   sku: string;
   price: number;
   comparePrice?: number;
-  stock: number;
+  priceMode?: PriceMode;
+  markupPercent?: number | null;
   weight?: number;
   isActive?: boolean;
   optionValues: Record<string, string>;
@@ -40,7 +44,14 @@ export interface VariantInput {
   imageUrls?: string[];
 }
 
-export interface VariantDetail extends ProductVariant {
+export type VariantWithStock = ProductVariant & { stock: number };
+
+const variantColumns = {
+  ...getTableColumns(productVariants),
+  stock: variantStock,
+};
+
+export interface VariantDetail extends VariantWithStock {
   options: Record<string, string>;
   imageUrl: string | null;
   imageUrls: string[];
@@ -75,9 +86,9 @@ function buildVariantImageList(
 
 @Injectable()
 export class VariantRepository extends BaseRepository {
-  async findById(id: string): Promise<ProductVariant | undefined> {
+  async findById(id: string): Promise<VariantWithStock | undefined> {
     const [row] = await this.db
-      .select()
+      .select(variantColumns)
       .from(productVariants)
       .where(eq(productVariants.id, id))
       .limit(1);
@@ -87,9 +98,9 @@ export class VariantRepository extends BaseRepository {
   async findByProductId(
     productId: string,
     db: DbExecutor = this.db,
-  ): Promise<ProductVariant[]> {
+  ): Promise<VariantWithStock[]> {
     return db
-      .select()
+      .select(variantColumns)
       .from(productVariants)
       .where(eq(productVariants.productId, productId))
       .orderBy(asc(productVariants.createdAt));
@@ -97,14 +108,36 @@ export class VariantRepository extends BaseRepository {
 
   async findDefaultByProductId(
     productId: string,
-  ): Promise<ProductVariant | undefined> {
+  ): Promise<VariantWithStock | undefined> {
     const [row] = await this.db
-      .select()
+      .select(variantColumns)
       .from(productVariants)
       .where(eq(productVariants.productId, productId))
       .orderBy(asc(productVariants.createdAt))
       .limit(1);
     return row;
+  }
+
+  async getPricing(productId: string) {
+    const rows = await this.db
+      .select({
+        variantId: productVariants.id,
+        priceMode: productVariants.priceMode,
+        markupPercent: productVariants.markupPercent,
+        quantity: inventories.quantity,
+        purchasePrice: inventories.purchasePrice,
+        supplierName: suppliers.name,
+      })
+      .from(productVariants)
+      .leftJoin(inventories, eq(inventories.variantId, productVariants.id))
+      .leftJoin(suppliers, eq(suppliers.id, inventories.supplierId))
+      .where(eq(productVariants.productId, productId));
+    return rows.map((r) => ({
+      ...r,
+      quantity: r.quantity ?? 0,
+      markupPercent: r.markupPercent == null ? null : Number(r.markupPercent),
+      purchasePrice: r.purchasePrice == null ? null : Number(r.purchasePrice),
+    }));
   }
 
   async getVariantOptionsMap(
@@ -201,7 +234,7 @@ export class VariantRepository extends BaseRepository {
       .select({
         priceMin: sql<number>`MIN(CAST(${productVariants.price} AS DECIMAL(12,2)))`,
         priceMax: sql<number>`MAX(CAST(${productVariants.price} AS DECIMAL(12,2)))`,
-        totalStock: sql<number>`COALESCE(SUM(${productVariants.stock}), 0)`,
+        totalStock: sql<number>`COALESCE(SUM(${variantStock}), 0)`,
         variantCount: sql<number>`COUNT(*)`,
       })
       .from(productVariants)
@@ -230,7 +263,6 @@ export class VariantRepository extends BaseRepository {
       .set({
         price: first ? String(first.price) : '0',
         comparePrice: first?.comparePrice ?? null,
-        stock: agg.totalStock,
       })
       .where(eq(products.id, productId));
 
@@ -243,7 +275,6 @@ export class VariantRepository extends BaseRepository {
       sku: string;
       price: number;
       comparePrice?: number;
-      stock: number;
     },
   ) {
     const id = randomUUID();
@@ -253,9 +284,9 @@ export class VariantRepository extends BaseRepository {
       sku: data.sku,
       price: String(data.price),
       comparePrice: data.comparePrice ? String(data.comparePrice) : null,
-      stock: data.stock,
       isActive: true,
     });
+    await this.db.insert(inventories).values({ variantId: id });
     await this.syncProductAggregates(productId);
     return (await this.findById(id))!;
   }
@@ -350,13 +381,25 @@ export class VariantRepository extends BaseRepository {
         }
       }
 
+      const costs = new Map<string, number>();
+      if (keptIds.size) {
+        const stored = await tx
+          .select()
+          .from(inventories)
+          .where(inArray(inventories.variantId, [...keptIds]));
+        for (const row of stored) {
+          if (row.purchasePrice != null) {
+            costs.set(row.variantId, Number(row.purchasePrice));
+          }
+        }
+      }
+
       for (const { input: v, keep, variantId } of rows) {
         const { imageUrl, extraImageUrls } = resolveVariantImageInput(v);
         const data = {
           sku: v.sku,
-          price: String(v.price),
+          ...this.resolvePricing(v, costs.get(variantId)),
           comparePrice: v.comparePrice ? String(v.comparePrice) : null,
-          stock: v.stock,
           weight: v.weight != null ? String(v.weight) : null,
           isActive: v.isActive ?? true,
           imageUrl,
@@ -370,6 +413,8 @@ export class VariantRepository extends BaseRepository {
           await tx
             .insert(productVariants)
             .values({ id: variantId, productId, ...data });
+          // Biến thể mới chưa có hàng: số lượng chỉ tăng khi nhập kho.
+          await tx.insert(inventories).values({ variantId });
         }
 
         let linkedCount = 0;
@@ -501,42 +546,71 @@ export class VariantRepository extends BaseRepository {
   }
 
   /**
-   * Atomic decrement — returns undefined if the variant is missing, inactive or
-   * has less than `quantity` in stock. Call syncStockAggregates afterwards.
+   * Atomic decrement of the inventory row — returns undefined if the variant is
+   * missing, inactive or has less than `quantity` in stock.
    */
   async decrementStock(
     variantId: string,
     quantity: number,
     db: DbExecutor = this.db,
-  ): Promise<ProductVariant | undefined> {
+  ): Promise<VariantWithStock | undefined> {
     const [updated] = await db
-      .update(productVariants)
-      .set({ stock: sql`${productVariants.stock} - ${quantity}` })
+      .update(inventories)
+      .set({ quantity: sql`${inventories.quantity} - ${quantity}` })
       .where(
         and(
-          eq(productVariants.id, variantId),
-          eq(productVariants.isActive, true),
-          gte(productVariants.stock, quantity),
+          eq(inventories.variantId, variantId),
+          gte(inventories.quantity, quantity),
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(productVariants)
+              .where(
+                and(
+                  eq(productVariants.id, variantId),
+                  eq(productVariants.isActive, true),
+                ),
+              ),
+          ),
         ),
       )
       .returning();
-    return updated;
+    return updated ? this.findWithStock(variantId, db) : undefined;
   }
 
-  /**
-   * Recompute products.stock after variant stock changes. Product rows are locked
-   * in a fixed order first, so two transactions touching different variants of
-   * one product cannot overwrite each other's total.
-   */
-  async syncStockAggregates(productIds: string[], db: DbExecutor) {
-    for (const productId of [...new Set(productIds)].sort()) {
-      await db
-        .select({ id: products.id })
-        .from(products)
-        .where(eq(products.id, productId))
-        .for('update');
-      await this.syncProductAggregates(productId, db);
+  private async findWithStock(variantId: string, db: DbExecutor) {
+    const [row] = await db
+      .select(variantColumns)
+      .from(productVariants)
+      .where(eq(productVariants.id, variantId))
+      .limit(1);
+    return row;
+  }
+
+  private resolvePricing(
+    v: Pick<VariantInput, 'sku' | 'price' | 'priceMode' | 'markupPercent'>,
+    purchasePrice: number | undefined,
+  ) {
+    if (v.priceMode !== 'percent') {
+      return {
+        price: String(v.price),
+        priceMode: 'manual' as const,
+        markupPercent: null,
+      };
     }
+    if (purchasePrice === undefined) {
+      throw new BusinessException(
+        `${v.sku}: chưa có giá mua, hãy nhập kho trước khi tính giá theo phần trăm`,
+      );
+    }
+    if (v.markupPercent == null) {
+      throw new BusinessException(`${v.sku}: chưa nhập phần trăm lãi`);
+    }
+    return {
+      price: String(priceFromMarkup(purchasePrice, v.markupPercent)),
+      priceMode: 'percent' as const,
+      markupPercent: String(v.markupPercent),
+    };
   }
 
   async findVariantIdsByOptionValue(
@@ -635,38 +709,38 @@ export class VariantRepository extends BaseRepository {
     return { colors, sizes };
   }
 
-  /**
-   * Atomic increment — returns undefined if the variant no longer exists.
-   * Call syncStockAggregates afterwards.
-   */
+  /** Atomic increment — returns undefined if the variant no longer exists. */
   async restoreStock(
     variantId: string,
     quantity: number,
     db: DbExecutor = this.db,
-  ): Promise<ProductVariant | undefined> {
+  ): Promise<VariantWithStock | undefined> {
     const [updated] = await db
-      .update(productVariants)
-      .set({ stock: sql`${productVariants.stock} + ${quantity}` })
-      .where(eq(productVariants.id, variantId))
+      .update(inventories)
+      .set({ quantity: sql`${inventories.quantity} + ${quantity}` })
+      .where(eq(inventories.variantId, variantId))
       .returning();
-    return updated;
+    return updated ? this.findWithStock(variantId, db) : undefined;
   }
 
+  /** Giá nhập tay hàng loạt chuyển biến thể về chế độ 'manual'. */
   async bulkUpdate(
     variantIds: string[],
     data: Partial<{
       price: number;
       comparePrice: number | null;
-      stock: number;
       isActive: boolean;
     }>,
   ) {
     const payload: Partial<NewProductVariant> = {};
-    if (data.price !== undefined) payload.price = String(data.price);
+    if (data.price !== undefined) {
+      payload.price = String(data.price);
+      payload.priceMode = 'manual';
+      payload.markupPercent = null;
+    }
     if (data.comparePrice !== undefined)
       payload.comparePrice =
         data.comparePrice != null ? String(data.comparePrice) : null;
-    if (data.stock !== undefined) payload.stock = data.stock;
     if (data.isActive !== undefined) payload.isActive = data.isActive;
 
     if (!Object.keys(payload).length) return;

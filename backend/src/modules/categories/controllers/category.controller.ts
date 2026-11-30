@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -35,6 +36,7 @@ export class CategoryController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('catalog.manage')
   @Post()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   create(@Body() dto: CreateCategoryDto) {
@@ -42,6 +44,7 @@ export class CategoryController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('catalog.manage')
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   update(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {

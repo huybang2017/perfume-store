@@ -50,7 +50,7 @@ Trình duyệt gọi `/api/v1` trên Next.js, Next.js chuyển tiếp tới `htt
 
 | Việc | Cách làm |
 |------|----------|
-| Cấu trúc | `backend/src/database/schema/` (25 bảng, 33 khoá ngoại) |
+| Cấu trúc | `backend/src/database/schema/` (26 bảng, 34 khoá ngoại) |
 | Sau khi sửa schema | `pnpm run db:generate`, commit file migration mới, rồi `pnpm run db:migrate` |
 | Dữ liệu demo | `pnpm run db:seed` (chỉ chạy trên CSDL rỗng, không chạy ở production) |
 | Xuất lại script SQL | `node scripts/export-sql.mjs` (hướng dẫn ở đầu file) |

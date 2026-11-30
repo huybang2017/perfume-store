@@ -1,6 +1,6 @@
 # 7. Thiết kế cơ sở dữ liệu
 
-Hệ quản trị CSDL: **PostgreSQL** (bản 16 trong Docker Compose). Lược đồ khai báo bằng Drizzle ORM tại `backend/src/database/schema/`. Tổng cộng **25 bảng** và **33 khóa ngoại**.
+Hệ quản trị CSDL: **PostgreSQL** (bản 16 trong Docker Compose). Lược đồ khai báo bằng Drizzle ORM tại `backend/src/database/schema/`. Tổng cộng **26 bảng** và **34 khóa ngoại**.
 
 ## 7.1. Từ kho dữ liệu đến bảng
 
@@ -393,7 +393,7 @@ erDiagram
 ## 7.4. Quy ước và ràng buộc
 
 - **PK**: khóa chính, đều là chuỗi UUID do ứng dụng sinh. **UK**: giá trị duy nhất, được CSDL ràng buộc.
-- **FK**: khóa ngoại được khai báo trong CSDL (33 khóa, liệt kê ở mục dưới).
+- **FK**: khóa ngoại được khai báo trong CSDL (34 khóa, liệt kê ở mục dưới).
 - Hai liên hệ **không** khai báo khóa ngoại:
   - `orders.voucher_code` ghi lại mã khuyến mãi đã dùng (liên hệ logic với `vouchers.code`). Đây là bản chụp: quản trị viên vẫn xóa được mã cũ và đơn vẫn giữ nguyên. `invoices.voucher_code` cũng vậy.
   - `chat_messages.sender_id` có thể là mã người dùng, mã khách vãng lai hoặc `system-auto-reply` (tin trả lời tự động).
@@ -464,6 +464,7 @@ erDiagram
 | `phone` | varchar(20) |  | Không |  | Số điện thoại |
 | `avatar` | varchar(500) |  | Không |  | Đường dẫn ảnh đại diện |
 | `role` | enum: admin, staff, customer |  | Có | 'customer' | Vai trò, quyết định quyền và giao diện |
+| `staff_role_id` | varchar(36) | FK → `staff_roles.id` (không cho xóa vai trò đang dùng) | Không |  | Vai trò nhân viên tự tạo; để trống là toàn quyền bán hàng |
 | `is_active` | boolean |  | Có | true | Tài khoản còn được đăng nhập (false là bị khóa) |
 | `created_at` | timestamp |  | Có | now() | Thời điểm tạo |
 | `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
@@ -802,11 +803,24 @@ Ràng buộc duy nhất trên cặp (`variant_id`, `option_value_id`).
 | `value` | text |  | Không |  | Giá trị |
 | `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
 
+### 7.5.26. `staff_roles` – Vai trò nhân viên và quyền được cấp (kho D1)
+
+Bảng `users` tham chiếu bảng này qua `staff_role_id` (một vai trò gán cho nhiều tài khoản).
+
+| Thuộc tính | Kiểu | Khóa | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|---|---|
+| `id` | varchar(36) | PK | Có |  | Mã định danh (UUID) |
+| `name` | varchar(100) | UK | Có |  | Tên vai trò |
+| `description` | text |  | Không |  | Mô tả |
+| `permissions` | json |  | Có | [] | Danh sách mã quyền được tick |
+| `created_at` | timestamp |  | Có | now() | Thời điểm tạo |
+| `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
+
 ## 7.6. Script SQL
 
 | Tệp | Nội dung |
 |---|---|
-| `database/perfume_store.sql` | **Tệp nộp:** cấu trúc đầy đủ (25 bảng, kiểu enum, khóa, ràng buộc) và dữ liệu demo cho mọi bảng |
+| `database/perfume_store.sql` | **Tệp nộp:** cấu trúc đầy đủ (26 bảng, kiểu enum, khóa, ràng buộc) và dữ liệu demo cho mọi bảng |
 | `backend/src/database/migrations/0000_init.sql` | Chỉ cấu trúc; lệnh `db:migrate` dùng tệp này |
 
 Cả hai chỉ chạy trên CSDL rỗng. Cách nạp xem [mục 9.4](09-cai-dat.md#94-hướng-dẫn-cài-đặt-windows-powershell), cách xuất lại xem [mục 9.6](09-cai-dat.md#96-xuất-lại-script-sql).

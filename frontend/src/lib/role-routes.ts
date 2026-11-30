@@ -28,6 +28,7 @@ export const SALES_SEGMENTS: readonly string[] = [
   'categories',
   'brands',
   'inventory',
+  'suppliers',
   'orders',
   'invoices',
   'payments',

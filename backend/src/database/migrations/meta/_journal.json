@@ -8,6 +8,27 @@
       "when": 1795997438708,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796051427305,
+      "tag": "0001_staff_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796051930994,
+      "tag": "0002_inventory_suppliers",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796051933387,
+      "tag": "0003_drop_product_stock",
+      "breakpoints": true
     }
   ]
 }

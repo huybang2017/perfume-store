@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../../common/decorators/roles.decorator';
@@ -9,6 +10,7 @@ import { SalesReportService } from '../services/sales-report.service';
 @ApiBearerAuth()
 @Controller('dashboard')
 @Roles(UserRole.ADMIN, UserRole.STAFF)
+@RequirePermission('dashboard.view')
 export class DashboardController {
   constructor(
     private readonly dashboardService: DashboardService,

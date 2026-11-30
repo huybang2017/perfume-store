@@ -37,7 +37,8 @@ export interface SaveVariantsBody {
     sku: string;
     price: number;
     comparePrice?: number;
-    stock: number;
+    priceMode?: 'manual' | 'percent';
+    markupPercent?: number | null;
     weight?: number;
     isActive?: boolean;
     optionValues: Record<string, string>;
@@ -58,9 +59,17 @@ export type CreateProductBody = {
   status?: 'draft' | 'active' | 'out_of_stock' | 'archived';
   categoryId?: string;
   brandId?: string;
-  stock?: number;
   isFeatured?: boolean;
 } & SaveVariantsBody;
+
+export interface VariantPricing {
+  variantId: string;
+  priceMode: 'manual' | 'percent';
+  markupPercent: number | null;
+  quantity: number;
+  purchasePrice: number | null;
+  supplierName: string | null;
+}
 
 export const productApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -113,21 +122,9 @@ export const productApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_r, _e, { id }) => [{ type: 'Product', id }],
     }),
-    generateVariants: builder.mutation<
-      ApiResponse<ProductVariant[]>,
-      {
-        id: string;
-        options: { name: string; values: string[] }[];
-        baseSku: string;
-        basePrice: number;
-        baseStock?: number;
-      }
-    >({
-      query: ({ id, ...body }) => ({
-        url: `/products/${id}/variants/generate`,
-        method: 'POST',
-        body,
-      }),
+    getProductPricing: builder.query<ApiResponse<VariantPricing[]>, string>({
+      query: (id) => `/products/${id}/pricing`,
+      providesTags: (_r, _e, id) => [{ type: 'Product', id }],
     }),
     bulkUpdateVariants: builder.mutation<
       ApiResponse<null>,
@@ -135,7 +132,6 @@ export const productApi = baseApi.injectEndpoints({
         variantIds: string[];
         price?: number;
         comparePrice?: number;
-        stock?: number;
         isActive?: boolean;
       }
     >({
@@ -157,7 +153,7 @@ export const {
   useCreateProductMutation,
   useUpdateProductMutation,
   useSaveProductVariantsMutation,
-  useGenerateVariantsMutation,
+  useGetProductPricingQuery,
   useBulkUpdateVariantsMutation,
 } = productApi;
 

@@ -19,6 +19,10 @@ export interface User {
   phone?: string;
   avatar?: string;
   role: 'admin' | 'staff' | 'customer';
+  /** Vai trò nhân viên tự tạo; null: toàn quyền bán hàng. */
+  staffRoleId?: string | null;
+  /** Quyền hiện hành, chỉ có ở hồ sơ của người đang đăng nhập. */
+  permissions?: string[];
   isActive: boolean;
 }
 

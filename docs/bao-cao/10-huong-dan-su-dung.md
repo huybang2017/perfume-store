@@ -101,13 +101,14 @@ Báo cáo xếp đơn theo **ngày đặt**. **Doanh thu** là tổng tiền cá
 
 ## 10.4. Quản trị viên
 
-Khu quản trị (`/admin`) tách biệt với khu bán hàng, gồm **Tổng quan**, **Người dùng & phân quyền**, **Cài đặt**. Nhân viên và khách hàng mở địa chỉ `/admin/...` sẽ bị chuyển về trang của mình. Quản trị viên vào được khu bán hàng bằng liên kết **Sang khu bán hàng** ở cuối menu.
+Khu quản trị (`/admin`) tách biệt với khu bán hàng, gồm **Tổng quan**, **Người dùng & phân quyền**, **Vai trò & quyền**, **Cài đặt**. Nhân viên và khách hàng mở địa chỉ `/admin/...` sẽ bị chuyển về trang của mình. Quản trị viên vào được khu bán hàng bằng liên kết **Sang khu bán hàng** ở cuối menu.
 
 | Việc cần làm | Các bước |
 |---|---|
 | Tìm, lọc người dùng | Gõ tên, email, số điện thoại; lọc theo vai trò, trạng thái. |
-| Thêm người dùng | Bấm **Thêm người dùng**, nhập họ tên, email, số điện thoại, chọn vai trò, nhập mật khẩu (tối thiểu 8 ký tự), bấm **Lưu**. |
-| Sửa, phân quyền | Bấm **Sửa**, đổi thông tin hoặc **Vai trò** (Quản trị viên, Nhân viên bán hàng, Khách hàng), có thể đặt mật khẩu mới, bấm **Lưu**. |
+| Thêm người dùng | Bấm **Thêm người dùng**, nhập họ tên, email, số điện thoại, tick một vai trò, nhập mật khẩu (tối thiểu 8 ký tự), bấm **Lưu**. |
+| Sửa, phân quyền | Bấm **Sửa**, đổi thông tin hoặc tick **Vai trò** khác (Quản trị viên, Nhân viên bán hàng, Khách hàng hoặc vai trò tự tạo), có thể đặt mật khẩu mới, bấm **Lưu**. |
+| Tạo vai trò | Vào **Vai trò & quyền**, bấm **Tạo vai trò**, nhập tên, tick các quyền, bấm **Lưu**. Sau đó gán vai trò khi thêm hoặc sửa người dùng. Vai trò đang được gán thì không xóa được. |
 | Khóa, mở khóa | Bấm **Khoá** rồi xác nhận: người đó không đăng nhập được. Bấm **Mở khoá** để cho phép lại. |
 | Xóa | Bấm **Xoá** rồi xác nhận. Tài khoản đã có đơn hàng, đánh giá hoặc tin nhắn chỉ bị khóa để giữ lịch sử; tài khoản chưa có dữ liệu bị xóa hẳn. |
 | Cấu hình cửa hàng | Vào **Cài đặt**: thông tin cửa hàng, phương thức thanh toán, phí vận chuyển, thông tin SEO; bấm **Lưu** ở từng khung. |

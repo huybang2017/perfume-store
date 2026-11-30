@@ -11,6 +11,20 @@ export interface InventoryItem extends Product {
   variantImageUrl?: string | null;
   variantIsActive?: boolean;
   variantUpdatedAt?: string;
+  purchasePrice?: number | null;
+  supplierId?: string | null;
+  supplierName?: string | null;
+  priceMode?: 'manual' | 'percent';
+  markupPercent?: number | null;
+}
+
+export interface StockReceipt {
+  id: string;
+  quantity: number;
+  purchasePrice: number;
+  note?: string | null;
+  createdAt: string;
+  supplierName: string;
 }
 
 export interface InventoryListParams {
@@ -58,14 +72,31 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (params) => ({ url: '/inventory/low-stock', params: params ?? {} }),
       providesTags: ['Product'],
     }),
-    updateStock: builder.mutation<
-      ApiResponse<Product>,
-      { productId: string; stock: number }
+    getReceipts: builder.query<ApiResponse<StockReceipt[]>, string>({
+      query: (variantId) => `/inventory/${variantId}/receipts`,
+      providesTags: ['Product'],
+    }),
+    receiveStock: builder.mutation<
+      ApiResponse<{ productId: string }>,
+      {
+        variantId: string;
+        supplierId: string;
+        quantity: number;
+        purchasePrice: number;
+        note?: string;
+      }
     >({
-      query: ({ productId, stock }) => ({
-        url: `/inventory/${productId}/stock`,
+      query: (body) => ({ url: '/inventory/receipts', method: 'POST', body }),
+      invalidatesTags: ['Product'],
+    }),
+    adjustQuantity: builder.mutation<
+      ApiResponse<null>,
+      { variantId: string; quantity: number }
+    >({
+      query: ({ variantId, quantity }) => ({
+        url: `/inventory/${variantId}/quantity`,
         method: 'PATCH',
-        body: { stock },
+        body: { quantity },
       }),
       invalidatesTags: ['Product'],
     }),
@@ -77,5 +108,7 @@ export const {
   useGetInventoryFilterOptionsQuery,
   useGetInventoryQuery,
   useGetLowStockQuery,
-  useUpdateStockMutation,
+  useGetReceiptsQuery,
+  useReceiveStockMutation,
+  useAdjustQuantityMutation,
 } = inventoryApi;

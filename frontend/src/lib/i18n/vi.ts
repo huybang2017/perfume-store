@@ -544,7 +544,7 @@ export const vi = {
     settingKey: 'Khóa',
     settingValue: 'Giá trị',
     saveSetting: 'Lưu cài đặt',
-    inventoryDesc: 'Sản phẩm có tồn kho ≤ 10 đơn vị.',
+    inventoryDesc: 'Số lượng, giá mua và nhà cung cấp của từng biến thể.',
     current: 'Hiện tại',
     updateStock: 'Cập nhật tồn',
     units: 'đơn vị',

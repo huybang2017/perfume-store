@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -38,6 +39,7 @@ export class ReviewController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('reviews.manage')
   @Get('admin/list')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   findAllAdmin(
@@ -52,6 +54,7 @@ export class ReviewController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('reviews.manage')
   @Get('admin/stats')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getStats() {
@@ -59,6 +62,7 @@ export class ReviewController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('reviews.manage')
   @Patch(':id/status')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   setStatus(
@@ -69,6 +73,7 @@ export class ReviewController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('reviews.manage')
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   remove(@Param('id') id: string) {

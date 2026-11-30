@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -10,12 +11,17 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
-import { UserRole } from '../../../common/constants';
+import { OrderStatus, UserRole } from '../../../common/constants';
+import {
+  assertPermission,
+  roleFor,
+} from '../../../common/constants/permissions';
+import type { PermissionHolder } from '../../../common/constants/permissions';
 import { CreateOrderDto } from '../dto/create-order.dto';
 import { CancelOrderDto } from '../dto/cancel-order.dto';
 import { OrderQueryDto } from '../dto/order-query.dto';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
-import { BulkOrderDto } from '../dto/bulk-order.dto';
+import { BulkOrderDto, OrderBulkAction } from '../dto/bulk-order.dto';
 import { OrderService } from '../services/order.service';
 
 @ApiTags('Orders')
@@ -24,6 +30,7 @@ import { OrderService } from '../services/order.service';
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
+  @RequirePermission('orders.view')
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getAdminStats() {
@@ -39,23 +46,31 @@ export class OrderController {
   findMyOrders(
     @Query() query: OrderQueryDto,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
   ) {
-    return this.orderService.findAll(query, userId, role);
+    return this.orderService.findAll(query, userId, roleFor(user, 'orders.view'));
   }
 
   @Get()
   findAll(
     @Query() query: OrderQueryDto,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
   ) {
-    return this.orderService.findAll(query, userId, role);
+    return this.orderService.findAll(query, userId, roleFor(user, 'orders.view'));
   }
 
   @Patch('bulk')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
-  bulkOrders(@Body() dto: BulkOrderDto, @CurrentUser('id') userId: string) {
+  bulkOrders(
+    @Body() dto: BulkOrderDto,
+    @CurrentUser('id') userId: string,
+    @CurrentUser() user: PermissionHolder,
+  ) {
+    assertPermission(
+      user,
+      dto.action === OrderBulkAction.CANCEL ? 'orders.cancel' : 'orders.approve',
+    );
     return this.orderService.bulkAction(dto, userId);
   }
 
@@ -68,9 +83,9 @@ export class OrderController {
   findOne(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
   ) {
-    return this.orderService.findOne(id, userId, role);
+    return this.orderService.findOne(id, userId, roleFor(user, 'orders.view'));
   }
 
   @Patch(':id/status')
@@ -79,7 +94,12 @@ export class OrderController {
     @Param('id') id: string,
     @Body() dto: UpdateOrderStatusDto,
     @CurrentUser('id') userId: string,
+    @CurrentUser() user: PermissionHolder,
   ) {
+    assertPermission(
+      user,
+      dto.status === OrderStatus.CANCELLED ? 'orders.cancel' : 'orders.approve',
+    );
     return this.orderService.updateStatus(id, dto, userId);
   }
 
@@ -87,23 +107,23 @@ export class OrderController {
   cancel(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
     @Body() dto: CancelOrderDto,
   ) {
-    return this.orderService.cancel(id, userId, role, dto);
+    return this.orderService.cancel(id, userId, roleFor(user, 'orders.cancel'), dto);
   }
 
   @Post(':id/cancel')
   cancelLegacy(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
     @Body() dto?: CancelOrderDto,
   ) {
     return this.orderService.cancel(
       id,
       userId,
-      role,
+      roleFor(user, 'orders.cancel'),
       dto ?? { reason: 'Khách hàng hủy đơn' },
     );
   }
@@ -112,8 +132,8 @@ export class OrderController {
   reorder(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
   ) {
-    return this.orderService.reorder(id, userId, role);
+    return this.orderService.reorder(id, userId, roleFor(user, 'orders.view'));
   }
 }

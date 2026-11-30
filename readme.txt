@@ -115,6 +115,7 @@ CÁCH B - Tạo bảng bằng migration, rồi nạp dữ liệu bằng seed
   Quản trị viên    admin@perfume.test        Admin@123
   Nhân viên        nhanvien1@perfume.test    Staff@123
   Nhân viên        nhanvien2@perfume.test    Staff@123
+  (nhanvien1: toàn quyền bán hàng; nhanvien2: vai trò "Thu ngân")
   Khách hàng       khach1@perfume.test       Customer@123
   Khách hàng       khach2@perfume.test       Customer@123
   Khách hàng       khach3@perfume.test       Customer@123

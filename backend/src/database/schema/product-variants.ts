@@ -19,7 +19,12 @@ export const productVariants = pgTable(
     sku: varchar('sku', { length: 100 }).notNull(),
     price: numeric('price', { precision: 12, scale: 2 }).notNull(),
     comparePrice: numeric('compare_price', { precision: 12, scale: 2 }),
-    stock: integer('stock').notNull().default(0),
+    /** 'manual': nhập giá tay; 'percent': giá bán = giá mua + markupPercent% */
+    priceMode: varchar('price_mode', { length: 10 })
+      .$type<'manual' | 'percent'>()
+      .notNull()
+      .default('manual'),
+    markupPercent: numeric('markup_percent', { precision: 7, scale: 2 }),
     weight: numeric('weight', { precision: 10, scale: 2 }),
     isActive: boolean('is_active').notNull().default(true),
     imageUrl: varchar('image_url', { length: 500 }),

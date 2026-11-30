@@ -1,6 +1,5 @@
 import {
   boolean,
-  integer,
   json,
   numeric,
   pgTable,
@@ -25,7 +24,6 @@ export const products = pgTable('products', {
     .references(() => categories.id, { onDelete: 'set null' }),
   brandId: varchar('brand_id', { length: 36 })
     .references(() => brands.id, { onDelete: 'set null' }),
-  stock: integer('stock').notNull().default(0),
   isFeatured: boolean('is_featured').default(false),
   isActive: boolean('is_active').notNull().default(true),
   status: varchar('status', { length: 20 }).notNull().default('active'),

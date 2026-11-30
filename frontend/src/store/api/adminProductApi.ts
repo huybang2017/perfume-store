@@ -40,7 +40,6 @@ export const adminProductApi = baseApi.injectEndpoints({
         variantIds: string[];
         price?: number;
         comparePrice?: number;
-        stock?: number;
         isActive?: boolean;
       }
     >({
