@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -34,6 +35,7 @@ export class BrandController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('catalog.manage')
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   update(

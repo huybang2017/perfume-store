@@ -10,6 +10,7 @@ import { createHash, randomBytes, randomUUID } from 'crypto';
 import { MSG } from '../../../common/i18n/messages.vi';
 import { UserRole } from '../../../common/constants';
 import { successResponse } from '../../../common/utils/api-response.util';
+import { RoleRepository } from '../../roles/role.repository';
 import { UserMapper } from '../../users/mappers/user.mapper';
 import { UserRepository } from '../../users/repositories/user.repository';
 import { RefreshTokenRepository } from '../repositories/refresh-token.repository';
@@ -26,6 +27,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly refreshTokenRepository: RefreshTokenRepository,
+    private readonly roles: RoleRepository,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -60,7 +62,10 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.userRepository.findById(userId);
     if (!user) throw new UnauthorizedException(MSG.USER_NOT_FOUND);
-    return successResponse(UserMapper.toResponse(user));
+    return successResponse({
+      ...UserMapper.toResponse(user),
+      permissions: await this.roles.permissionsOf(user),
+    });
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
@@ -73,7 +78,10 @@ export class AuthService {
       avatar: dto.avatar,
     });
     return successResponse(
-      UserMapper.toResponse(updated!),
+      {
+        ...UserMapper.toResponse(updated!),
+        permissions: await this.roles.permissionsOf(updated!),
+      },
       'Profile updated',
     );
   }
@@ -185,6 +193,7 @@ export class AuthService {
     phone?: string | null;
     avatar?: string | null;
     isActive?: boolean;
+    staffRoleId?: string | null;
   }) {
     const payload = {
       sub: user.id,
@@ -215,9 +224,15 @@ export class AuthService {
       {
         accessToken,
         refreshToken,
-        user: UserMapper.toResponse(
-          user as Parameters<typeof UserMapper.toResponse>[0],
-        ),
+        user: {
+          ...UserMapper.toResponse(
+            user as Parameters<typeof UserMapper.toResponse>[0],
+          ),
+          permissions: await this.roles.permissionsOf({
+            role: (user.role ?? UserRole.CUSTOMER) as UserRole,
+            staffRoleId: user.staffRoleId ?? null,
+          }),
+        },
       },
       MSG.AUTHENTICATED,
     );

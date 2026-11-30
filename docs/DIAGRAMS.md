@@ -44,6 +44,12 @@ erDiagram
   users |o--o{ conversations : "nhân viên phụ trách"
   conversations ||--o{ chat_messages : "gồm"
   products |o--o{ chat_messages : "gửi kèm"
+  suppliers |o--o{ inventories : "cung cấp gần nhất"
+  product_variants ||--o| inventories : "tồn kho"
+  product_variants ||--o{ inventory_receipts : "được nhập"
+  suppliers ||--o{ inventory_receipts : "giao hàng"
+  users |o--o{ inventory_receipts : "lập phiếu"
+  staff_roles |o--o{ users : "cấp quyền"
   settings
   brands {
     varchar id PK
@@ -200,7 +206,8 @@ erDiagram
     varchar sku UK
     numeric price
     numeric compare_price
-    integer stock
+    varchar price_mode
+    numeric markup_percent
     numeric weight
     boolean is_active
     varchar image_url
@@ -246,7 +253,6 @@ erDiagram
     varchar thumbnail_url
     varchar category_id FK
     varchar brand_id FK
-    integer stock
     boolean is_featured
     boolean is_active
     varchar status
@@ -291,6 +297,7 @@ erDiagram
     timestamp updated_at
   }
   users {
+    varchar staff_role_id FK
     varchar id PK
     varchar email UK
     varchar password
@@ -316,6 +323,43 @@ erDiagram
     timestamp expires_at
     boolean is_active
     timestamp created_at
+  }
+  suppliers {
+    varchar id PK
+    varchar name UK
+    varchar contact_name
+    varchar phone
+    varchar email
+    text address
+    text note
+    boolean is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+  inventories {
+    varchar variant_id PK, FK
+    varchar supplier_id FK
+    integer quantity
+    numeric purchase_price
+    timestamp updated_at
+  }
+  inventory_receipts {
+    varchar id PK
+    varchar variant_id FK
+    varchar supplier_id FK
+    integer quantity
+    numeric purchase_price
+    text note
+    varchar created_by FK
+    timestamp created_at
+  }
+  staff_roles {
+    varchar id PK
+    varchar name UK
+    text description
+    json permissions
+    timestamp created_at
+    timestamp updated_at
   }
 ```
 

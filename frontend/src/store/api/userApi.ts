@@ -18,7 +18,7 @@ export interface UserStats {
 }
 
 export type UpdateUserBody = Partial<
-  Pick<User, 'email' | 'fullName' | 'phone' | 'role' | 'isActive'> & {
+  Pick<User, 'email' | 'fullName' | 'phone' | 'role' | 'staffRoleId' | 'isActive'> & {
     password: string;
   }
 >;
@@ -49,6 +49,7 @@ export const userApi = baseApi.injectEndpoints({
         fullName: string;
         phone?: string;
         role?: string;
+        staffRoleId?: string | null;
       }
     >({
       query: (body) => ({ url: '/users', method: 'POST', body }),

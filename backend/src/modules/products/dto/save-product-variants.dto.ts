@@ -2,7 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsNumber,
+  Max,
   IsObject,
   IsOptional,
   IsString,
@@ -42,10 +44,17 @@ export class ProductVariantInputDto {
   @IsNumber()
   comparePrice?: number;
 
-  @ApiProperty()
+  @ApiPropertyOptional({ enum: ['manual', 'percent'] })
+  @IsOptional()
+  @IsIn(['manual', 'percent'])
+  priceMode?: 'manual' | 'percent';
+
+  @ApiPropertyOptional({ description: '% lãi trên giá mua' })
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  stock: number;
+  @Max(10000)
+  markupPercent?: number | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -103,12 +112,6 @@ export class BulkVariantUpdateDto {
   @IsOptional()
   @IsNumber()
   comparePrice?: number;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  stock?: number;
 
   @ApiPropertyOptional()
   @IsOptional()

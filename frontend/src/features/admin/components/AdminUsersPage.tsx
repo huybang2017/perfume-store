@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ApiErrorAlert } from '@/components/common/ApiErrorAlert';
@@ -29,6 +30,12 @@ import {
 } from '@/store/api/userApi';
 import { viUsers as t } from '@/lib/i18n/vi.users';
 import { apiErrorMessage } from '@/lib/api-error';
+import {
+  useGetPermissionCatalogQuery,
+  useGetRolesQuery,
+} from '@/store/api/roleApi';
+import { ROUTES } from '@/constants/routes';
+import { RolePicker } from './RolePicker';
 import type { User } from '@/types/api';
 
 type Role = User['role'];
@@ -41,6 +48,7 @@ interface FormState {
   fullName: string;
   phone: string;
   role: Role;
+  staffRoleId: string | null;
 }
 
 const emptyForm: FormState = {
@@ -49,6 +57,7 @@ const emptyForm: FormState = {
   fullName: '',
   phone: '',
   role: 'customer',
+  staffRoleId: null,
 };
 
 type Pending = { type: 'lock' | 'delete'; user: User } | null;
@@ -70,6 +79,16 @@ export function AdminUsersPage() {
     isActive:
       status === 'active' ? true : status === 'locked' ? false : undefined,
   });
+  const { data: rolesData } = useGetRolesQuery();
+  const { data: catalogData } = useGetPermissionCatalogQuery();
+  const staffRoles = Array.isArray(rolesData?.data) ? rolesData.data : [];
+  const permissionGroups = Array.isArray(catalogData?.data)
+    ? catalogData.data
+    : [];
+  const roleLabel = (u: User) =>
+    (u.role === 'staff' &&
+      staffRoles.find((r) => r.id === u.staffRoleId)?.name) ||
+    t.roles[u.role];
   const [createUser, { isLoading: creating }] = useCreateUserMutation();
   const [updateUser, { isLoading: updating }] = useUpdateUserMutation();
   const [deleteUser, { isLoading: deleting }] = useDeleteUserMutation();
@@ -101,6 +120,7 @@ export function AdminUsersPage() {
             fullName: target.fullName,
             phone: target.phone ?? '',
             role: target.role,
+            staffRoleId: target.staffRoleId ?? null,
           }
         : emptyForm,
     );
@@ -139,6 +159,7 @@ export function AdminUsersPage() {
         const body: UpdateUserBody = { ...profile };
         if (!editingSelf) {
           body.role = form.role;
+          body.staffRoleId = form.staffRoleId;
           if (form.password) body.password = form.password;
         }
         await updateUser({ id: editing.id, body }).unwrap();
@@ -148,6 +169,7 @@ export function AdminUsersPage() {
           ...profile,
           password: form.password,
           role: form.role,
+          staffRoleId: form.staffRoleId,
         }).unwrap();
         succeed(t.result.created);
       }
@@ -287,7 +309,7 @@ export function AdminUsersPage() {
                 className="whitespace-nowrap"
                 variant={r.role === 'customer' ? 'neutral' : 'default'}
               >
-                {t.roles[r.role]}
+                {roleLabel(r)}
               </Badge>
             ),
           },
@@ -372,7 +394,7 @@ export function AdminUsersPage() {
       </div>
 
       <Dialog open={!!dialog} onOpenChange={(open) => !open && setDialog(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editing ? t.form.editTitle : t.form.createTitle}
@@ -407,20 +429,23 @@ export function AdminUsersPage() {
                 onChange={(e) => set('phone', e.target.value)}
               />
             </FormField>
-            <FormField label={t.columns.role} htmlFor="user-role">
-              <Select
-                id="user-role"
-                value={form.role}
-                disabled={editingSelf}
-                onChange={(e) => set('role', e.target.value as Role)}
-              >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {t.roles[r]}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+            <RolePicker
+              role={form.role}
+              staffRoleId={form.staffRoleId}
+              staffRoles={staffRoles}
+              groups={permissionGroups}
+              disabled={editingSelf}
+              onChange={(role, staffRoleId) =>
+                setForm((f) => ({ ...f, role, staffRoleId }))
+              }
+            />
+            {!editingSelf && (
+              <p className="text-sm">
+                <Link href={ROUTES.admin.roles} className="text-blue-700 underline">
+                  Tạo hoặc sửa vai trò và quyền
+                </Link>
+              </p>
+            )}
             {!editingSelf && (
               <FormField
                 label={editing ? t.form.newPassword : t.form.password}

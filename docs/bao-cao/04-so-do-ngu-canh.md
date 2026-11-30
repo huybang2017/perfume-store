@@ -8,7 +8,7 @@ Sơ đồ ngữ cảnh xem toàn bộ hệ thống là một tiến trình duy n
 |---|---|---|
 | Tác nhân ngoài | Chữ nhật, nền vàng | E1–E4 |
 | Tiến trình (xử lý) | Chữ nhật bo góc, nền xanh (sơ đồ ngữ cảnh dùng hình tròn) | 0; 1.0–8.0; x.y |
-| Kho dữ liệu | Hộp có hai vạch dọc, nền trắng. Mermaid không có hình chữ nhật hở cạnh, nên hộp này thay cho ký hiệu kho chuẩn; khi vẽ lại bằng draw.io hãy dùng hình "Data store" | D1–D12 |
+| Kho dữ liệu | Hộp có hai vạch dọc, nền trắng. Mermaid không có hình chữ nhật hở cạnh, nên hộp này thay cho ký hiệu kho chuẩn; khi vẽ lại bằng draw.io hãy dùng hình "Data store" | D1–D14 |
 | Dòng dữ liệu | Mũi tên có tên. Nhiều dòng cùng nguồn, cùng đích được gộp trên một mũi tên, mỗi dòng một hàng chữ | |
 
 Quy tắc áp dụng: mọi dòng dữ liệu có ít nhất một đầu là tiến trình (không nối trực tiếp tác nhân với kho, tác nhân với tác nhân, kho với kho); mỗi tiến trình có cả dòng vào và dòng ra; mức dưới giữ nguyên tên và chiều mọi dòng đi qua biên của tiến trình mức trên (cân bằng mức).
@@ -33,8 +33,8 @@ flowchart TB
   CTT["E4<br/>Cổng thanh toán<br/>(VNPay, MoMo)"]:::ent
   KH -->|"Thông tin đăng ký, đăng nhập<br/>Thông tin hồ sơ, địa chỉ, mật khẩu<br/>Từ khóa, tiêu chí lọc<br/>Yêu cầu cập nhật giỏ hàng, mua lại<br/>Thông tin đặt hàng<br/>Yêu cầu xem đơn của tôi<br/>Yêu cầu hủy đơn của khách<br/>Đánh giá của khách<br/>Tin nhắn cần hỗ trợ<br/>Yêu cầu xem, đánh dấu đã đọc"| P0
   P0 -->|"Kết quả xác thực khách hàng<br/>Hồ sơ, địa chỉ đã lưu<br/>Thông tin hàng hóa, số lượng tồn<br/>Thông tin giỏ hàng<br/>Thông báo lỗi đặt hàng<br/>Xác nhận đặt hàng<br/>Thông tin, trạng thái đơn hàng<br/>Kết quả hủy đơn cho khách<br/>Hướng dẫn thanh toán<br/>Kết quả thanh toán<br/>Đánh giá sản phẩm hiển thị<br/>Tin nhắn trả lời<br/>Danh sách thông báo"| KH
-  NV -->|"Thông tin đăng nhập nhân viên<br/>Yêu cầu xem khách hàng<br/>Hàng hóa cần thêm, sửa, xóa<br/>Yêu cầu xem khuyến mãi<br/>Tiêu chí tra cứu đơn<br/>Yêu cầu duyệt đơn<br/>Yêu cầu hủy đơn của nhân viên<br/>Trạng thái giao hàng<br/>Xác nhận chuyển khoản, yêu cầu hoàn tiền<br/>Khoảng thời gian cần xem<br/>Yêu cầu in hóa đơn<br/>Kỳ báo cáo doanh thu<br/>Kỳ thống kê hàng bán<br/>Yêu cầu thống kê tồn kho<br/>Yêu cầu duyệt, xóa đánh giá<br/>Nội dung trả lời<br/>Nội dung thông báo cần gửi"| P0
-  P0 -->|"Kết quả đăng nhập nhân viên<br/>Danh sách khách hàng<br/>Danh sách hàng hóa, tồn kho<br/>Danh sách khuyến mãi<br/>Danh sách đơn hàng<br/>Kết quả duyệt đơn<br/>Kết quả hủy đơn cho nhân viên<br/>Kết quả cập nhật trạng thái<br/>Danh sách, trạng thái thanh toán<br/>Danh sách hóa đơn<br/>Hóa đơn bán hàng để in<br/>Báo cáo doanh thu<br/>Thống kê hàng bán chạy<br/>Thống kê tồn kho<br/>Danh sách đánh giá<br/>Danh sách hội thoại, tin nhắn<br/>Kết quả gửi thông báo"| NV
+  NV -->|"Thông tin đăng nhập nhân viên<br/>Yêu cầu xem khách hàng<br/>Hàng hóa cần thêm, sửa, xóa<br/>Yêu cầu xem khuyến mãi<br/>Tiêu chí tra cứu đơn<br/>Yêu cầu duyệt đơn<br/>Yêu cầu hủy đơn của nhân viên<br/>Trạng thái giao hàng<br/>Xác nhận chuyển khoản, yêu cầu hoàn tiền<br/>Khoảng thời gian cần xem<br/>Yêu cầu in hóa đơn<br/>Kỳ báo cáo doanh thu<br/>Kỳ thống kê hàng bán<br/>Yêu cầu thống kê tồn kho<br/>Yêu cầu duyệt, xóa đánh giá<br/>Nội dung trả lời<br/>Nội dung thông báo cần gửi<br/>Thông tin nhà cung cấp<br/>Phiếu nhập hàng, số lượng kiểm kê"| P0
+  P0 -->|"Kết quả đăng nhập nhân viên<br/>Danh sách khách hàng<br/>Danh sách hàng hóa, tồn kho<br/>Danh sách khuyến mãi<br/>Danh sách đơn hàng<br/>Kết quả duyệt đơn<br/>Kết quả hủy đơn cho nhân viên<br/>Kết quả cập nhật trạng thái<br/>Danh sách, trạng thái thanh toán<br/>Danh sách hóa đơn<br/>Hóa đơn bán hàng để in<br/>Báo cáo doanh thu<br/>Thống kê hàng bán chạy<br/>Thống kê tồn kho<br/>Danh sách đánh giá<br/>Danh sách hội thoại, tin nhắn<br/>Kết quả gửi thông báo<br/>Danh sách nhà cung cấp<br/>Tồn kho, giá mua, lịch sử nhập"| NV
   QT -->|"Thông tin đăng nhập quản trị<br/>Yêu cầu quản lý người dùng, phân quyền<br/>Thông tin cấu hình<br/>Thương hiệu cần thêm, xóa; danh mục cần xóa<br/>Thông tin khuyến mãi cần cập nhật"| P0
   P0 -->|"Kết quả đăng nhập quản trị<br/>Danh sách người dùng, vai trò<br/>Cấu hình hiện hành<br/>Kết quả quản trị thương hiệu, danh mục<br/>Kết quả cập nhật khuyến mãi"| QT
   P0 -->|"Yêu cầu thanh toán<br/>Phản hồi nhận IPN"| CTT
@@ -118,3 +118,7 @@ flowchart TB
 | 68 | 0 Hệ thống | E1 Khách hàng | Danh sách thông báo |
 | 69 | E2 Nhân viên bán hàng | 0 Hệ thống | Nội dung thông báo cần gửi |
 | 70 | 0 Hệ thống | E2 Nhân viên bán hàng | Kết quả gửi thông báo |
+| 71 | E2 Nhân viên bán hàng | 0 Hệ thống | Thông tin nhà cung cấp |
+| 72 | E2 Nhân viên bán hàng | 0 Hệ thống | Phiếu nhập hàng, số lượng kiểm kê |
+| 73 | 0 Hệ thống | E2 Nhân viên bán hàng | Danh sách nhà cung cấp |
+| 74 | 0 Hệ thống | E2 Nhân viên bán hàng | Tồn kho, giá mua, lịch sử nhập |

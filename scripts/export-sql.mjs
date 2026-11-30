@@ -39,6 +39,7 @@ const header = `-- Perfume Store: cấu trúc CSDL và dữ liệu demo (Postgre
 -- Tài khoản demo (chỉ dùng để chấm bài, không dùng cho môi trường thật):
 --   admin@perfume.test                              Admin@123
 --   nhanvien1@perfume.test, nhanvien2@perfume.test  Staff@123
+--   (nhanvien2 được gán vai trò "Thu ngân")
 --   khach1@perfume.test ... khach4@perfume.test     Customer@123
 --
 -- Bảng drizzle.__drizzle_migrations được kèm theo để \`db:migrate\` sau này

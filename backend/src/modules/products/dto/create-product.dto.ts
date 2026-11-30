@@ -72,11 +72,6 @@ export class CreateProductDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsNumber()
-  stock?: number;
-
-  @ApiPropertyOptional()
-  @IsOptional()
   @IsBoolean()
   isFeatured?: boolean;
 

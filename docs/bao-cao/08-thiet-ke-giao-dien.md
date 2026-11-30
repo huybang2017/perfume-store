@@ -250,3 +250,26 @@
 
 - **Thành phần:** thông tin cửa hàng, bật hoặc tắt phương thức thanh toán, phí vận chuyển và ngưỡng miễn phí, thông tin SEO; mỗi khung có nút **Lưu** riêng.
 - **Hạn chế:** giá trị được lưu vào bảng `settings` nhưng **chưa được áp dụng** ở trang đặt hàng, hóa đơn và tiêu đề trang.
+
+> Các ảnh ở mục 8.14–8.18 được chụp trước khi có phần nhà cung cấp, giá mua và vai trò tự tạo, nên cần chụp lại.
+
+## 8.29. Vai trò và quyền
+
+- **Người dùng:** quản trị viên.
+- **Thành phần:** bảng vai trò (tên, mô tả, số quyền, số tài khoản); hộp thoại tạo, sửa vai trò gồm tên, mô tả và các ô tick quyền chia theo nhóm; ô **Chọn tất cả quyền**. Ở hộp thoại thêm, sửa người dùng, mỗi vai trò là một ô tick; mỗi tài khoản giữ đúng một vai trò.
+- **Hoạt động:** API chặn nhân viên thiếu quyền; menu và nút duyệt, hủy đơn được ẩn theo quyền. Vai trò đang được gán thì không xóa được.
+- **Ảnh minh họa:** [nhóm bổ sung]
+
+## 8.30. Nhà cung cấp
+
+- **Người dùng:** nhân viên có quyền quản lý tồn kho, quản trị viên.
+- **Thành phần:** danh sách nhà cung cấp và biểu mẫu tên, người liên hệ, số điện thoại, email, địa chỉ, ghi chú, trạng thái đang hợp tác.
+- **Hoạt động:** tên không được trùng; nhà cung cấp đã có hàng nhập chỉ được chuyển sang ngừng hợp tác.
+- **Ảnh minh họa:** [nhóm bổ sung]
+
+## 8.31. Nhập hàng, kiểm kê và giá bán
+
+- **Người dùng:** nhân viên có quyền quản lý tồn kho, quản trị viên.
+- **Thành phần:** bảng kho hàng gồm SKU, số tồn, giá mua, nhà cung cấp, giá bán kèm dòng lãi hoặc lỗ; nút **Nhập hàng** và **Kiểm kê**.
+- **Hoạt động:** nhập hàng làm tăng tồn, ghi giá mua mới và lịch sử nhập. Giá theo phần trăm = giá mua × (1 + phần trăm lãi), làm tròn tới đồng; giá nhập tay giữ nguyên, có dòng ghi chú "Lãi" hoặc "Lỗ". Trang sản phẩm chỉ hiển thị số tồn lấy từ kho, không cho nhập.
+- **Ảnh minh họa:** [nhóm bổ sung]

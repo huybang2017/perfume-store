@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -30,6 +31,7 @@ export class VoucherController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('vouchers.view')
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getStats() {
@@ -37,6 +39,7 @@ export class VoucherController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('vouchers.view')
   @Get()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   findAll(@Query() query: VoucherQueryDto) {
@@ -44,6 +47,7 @@ export class VoucherController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('vouchers.view')
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   findOne(@Param('id') id: string) {

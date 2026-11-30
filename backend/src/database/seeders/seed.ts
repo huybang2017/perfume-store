@@ -73,6 +73,31 @@ const ACCOUNTS: Record<
   khach4: { fullName: 'Khách Hàng Bốn', phone: '0900000014', role: 'customer' },
 };
 
+/** Vai trò mẫu do quản trị viên tạo, minh hoạ phân quyền bằng ô tick. */
+const STAFF_ROLES = [
+  {
+    id: uid('staff-role:cashier'),
+    name: 'Thu ngân',
+    description: 'Duyệt đơn, xem hoá đơn và quản lý thanh toán',
+    permissions: [
+      'dashboard.view',
+      'orders.view',
+      'orders.approve',
+      'invoices.view',
+      'payments.manage',
+    ],
+  },
+  {
+    id: uid('staff-role:stock'),
+    name: 'Quản lý hàng hoá',
+    description: 'Quản lý sản phẩm, danh mục và tồn kho',
+    permissions: ['products.manage', 'catalog.manage', 'inventory.manage'],
+  },
+];
+const ASSIGNED_ROLES: Partial<Record<UserKey, string>> = {
+  nhanvien2: STAFF_ROLES[0].id,
+};
+
 const email = (key: UserKey) => `${key}@perfume.test`;
 const userId = (key: UserKey) => uid(`user:${key}`);
 
@@ -132,7 +157,6 @@ function buildCatalog() {
       thumbnailUrl: image,
       categoryId: uid(`category:${item.gender}`),
       brandId: uid(`brand:${slugify(item.brand)}`),
-      stock: 0, // set from the variants after the demo orders
       isFeatured: !!item.featured,
       isActive: true,
       status: 'active',
@@ -672,6 +696,78 @@ function buildExtras() {
   return { addresses, carts, cartItems, reviews, notifications, conversations, messages, settings, refreshTokens };
 }
 
+// ---------------------------------------------------------------- inventory
+
+const SUPPLIERS = [
+  { key: 'a', name: 'Công ty Phân phối Hương Việt (demo)', contactName: 'Nguyễn Văn A', phone: '0900000101' },
+  { key: 'b', name: 'Nhà nhập khẩu Mùi Hương (demo)', contactName: 'Trần Thị B', phone: '0900000102' },
+  { key: 'c', name: 'Tổng kho Nước hoa Miền Nam (demo)', contactName: 'Lê Văn C', phone: '0900000103' },
+];
+
+/**
+ * Runs after buildOrders, which leaves `variant.stock` at what is left. The
+ * receipt holds that plus everything the approved orders took out. Every fourth
+ * variant is priced at purchase price + 25%; the rest are priced by hand.
+ */
+function buildInventory(
+  catalog: ReturnType<typeof buildCatalog>,
+  sales: ReturnType<typeof buildOrders>,
+) {
+  const deducted = new Set(
+    sales.orders.filter((o) => o.stockDeducted).map((o) => o.id),
+  );
+  const sold = new Map<string, number>();
+  for (const item of sales.items) {
+    if (!item.variantId || !deducted.has(item.orderId)) continue;
+    sold.set(item.variantId, (sold.get(item.variantId) ?? 0) + Number(item.quantity));
+  }
+
+  const suppliers = SUPPLIERS.map(({ key, ...s }) => ({
+    ...s,
+    id: uid(`supplier:${key}`),
+    email: `ncc-${key}@example.test`,
+    createdAt: CATALOG_DATE,
+    updatedAt: CATALOG_DATE,
+  }));
+  const inventories: (typeof schema.inventories.$inferInsert)[] = [];
+  const receipts: (typeof schema.inventoryReceipts.$inferInsert)[] = [];
+
+  catalog.variants.forEach((variant, index) => {
+    const price = Number(variant.price);
+    const byPercent = index % 4 === 1;
+    if (byPercent) {
+      variant.priceMode = 'percent';
+      variant.markupPercent = '25';
+    }
+    const purchasePrice = String(
+      byPercent ? price / 1.25 : Math.round((price * 0.7) / 1000) * 1000,
+    );
+    const supplierId = suppliers[index % suppliers.length].id;
+    const received = variant.stock + (sold.get(variant.id!) ?? 0);
+    inventories.push({
+      variantId: variant.id!,
+      supplierId,
+      quantity: variant.stock,
+      purchasePrice,
+      updatedAt: CATALOG_DATE,
+    });
+    if (received > 0) {
+      receipts.push({
+        id: uid(`receipt:${variant.id}`),
+        variantId: variant.id!,
+        supplierId,
+        quantity: received,
+        purchasePrice,
+        note: 'Nhập hàng đầu kỳ',
+        createdBy: userId('admin'),
+        createdAt: CATALOG_DATE,
+      });
+    }
+  });
+
+  return { suppliers, inventories, receipts };
+}
+
 // ---------------------------------------------------------------- run
 
 async function seed() {
@@ -701,6 +797,7 @@ async function seed() {
     email: email(key),
     password: hashes[ACCOUNTS[key].role],
     ...ACCOUNTS[key],
+    staffRoleId: ASSIGNED_ROLES[key] ?? null,
     createdAt: CATALOG_DATE,
     updatedAt: CATALOG_DATE,
   }));
@@ -709,14 +806,16 @@ async function seed() {
   const sales = buildOrders(catalog);
   const extras = buildExtras();
 
-  // Same rule as syncProductAggregates: total stock, price of the first variant
-  for (const product of catalog.products) {
-    product.stock = catalog.variants
-      .filter((v) => v.productId === product.id)
-      .reduce((sum, v) => sum + v.stock, 0);
-  }
+  const stockData = buildInventory(catalog, sales);
 
   await db.transaction(async (tx) => {
+    await tx.insert(schema.staffRoles).values(
+      STAFF_ROLES.map((role) => ({
+        ...role,
+        createdAt: CATALOG_DATE,
+        updatedAt: CATALOG_DATE,
+      })),
+    );
     await tx.insert(schema.users).values(users);
     await tx.insert(schema.userAddresses).values(extras.addresses);
     await tx.insert(schema.refreshTokens).values(extras.refreshTokens);
@@ -725,7 +824,12 @@ async function seed() {
     await tx.insert(schema.products).values(catalog.products);
     await tx.insert(schema.productOptions).values(catalog.options);
     await tx.insert(schema.productOptionValues).values(catalog.optionValues);
-    await tx.insert(schema.productVariants).values(catalog.variants);
+    await tx.insert(schema.productVariants).values(
+      catalog.variants.map(({ stock: _stock, ...variant }) => variant),
+    );
+    await tx.insert(schema.suppliers).values(stockData.suppliers);
+    await tx.insert(schema.inventories).values(stockData.inventories);
+    await tx.insert(schema.inventoryReceipts).values(stockData.receipts);
     await tx.insert(schema.variantOptionValues).values(catalog.variantLinks);
     await tx.insert(schema.productImages).values(catalog.images);
     await tx.insert(schema.vouchers).values(

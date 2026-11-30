@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ImagePlus, Loader2, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,13 +11,15 @@ import {
   useGetProductQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
-  useGenerateVariantsMutation,
+  useGetProductPricingQuery,
   useBulkUpdateVariantsMutation,
   type CreateProductBody,
 } from '@/store/api/productApi';
 import { useGetCategoriesQuery } from '@/store/api/categoryApi';
 import { useGetBrandsQuery } from '@/store/api/brandApi';
 import { formatVND, vi } from '@/lib/i18n';
+import { priceFromMarkup, type PriceMode } from '@/lib/pricing';
+import { ProfitNote } from '@/components/common/ProfitNote';
 import { resolveMediaUrl } from '@/lib/images';
 import { ensureOptionRecord, getVariantPrimaryImage, normalizeVariantOptions } from '@/lib/variants';
 import { useUploadImageMutation } from '@/store/api/uploadApi';
@@ -32,7 +35,18 @@ import {
 import type { ProductOption, ProductVariant } from '@/types/api';
 
 type OptionRow = { name: string; values: string };
-type VariantRow = ProductVariant & { optionValues?: Record<string, string> };
+/** `priceMode` bỏ trống nghĩa là chưa sửa: dùng cách tính giá đang lưu. */
+type VariantRow = ProductVariant & {
+  optionValues?: Record<string, string>;
+  priceMode?: PriceMode;
+  markupPercent?: number | null;
+};
+
+const optionKey = (values: Record<string, string>) =>
+  Object.entries(values)
+    .map(([name, value]) => `${name}=${value}`)
+    .sort()
+    .join('|');
 
 const DEFAULT_OPTIONS: OptionRow[] = [
   { name: 'Dung tích', values: '5ml, 100ml' },
@@ -197,7 +211,12 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
   const { data: brands } = useGetBrandsQuery({ limit: 100 });
   const [createProduct, { isLoading: creating }] = useCreateProductMutation();
   const [updateProduct, { isLoading: updating }] = useUpdateProductMutation();
-  const [generateVariants] = useGenerateVariantsMutation();
+  const pricingQuery = useGetProductPricingQuery(productId!, { skip: isNew });
+  const pricing = new Map(
+    (pricingQuery.data?.data ?? []).map((p) => [p.variantId, p]),
+  );
+  /** Chưa tải được giá thì chưa cho lưu, tránh ghi đè cách tính giá đang có. */
+  const pricingReady = isNew || !!pricingQuery.data;
   const [bulkUpdate] = useBulkUpdateVariantsMutation();
 
   const [name, setName] = useState('');
@@ -210,7 +229,6 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
   const [options, setOptions] = useState<OptionRow[]>(DEFAULT_OPTIONS);
   const [variants, setVariants] = useState<VariantRow[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [bulkStock, setBulkStock] = useState('');
   const [bulkPrice, setBulkPrice] = useState('');
   const [bulkComparePrice, setBulkComparePrice] = useState('');
   const [productImages, setProductImages] = useState<string[]>([]);
@@ -263,55 +281,60 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
           .filter(Boolean),
       }));
 
-  const handleGenerate = async () => {
+  const resolvePricing = (v: VariantRow) => {
+    const stored = pricing.get(v.id);
+    const purchasePrice = stored?.purchasePrice ?? null;
+    const mode: PriceMode = v.priceMode ?? stored?.priceMode ?? 'manual';
+    const markupPercent =
+      v.markupPercent !== undefined ? v.markupPercent : stored?.markupPercent ?? null;
+    const price =
+      mode === 'percent' && purchasePrice != null && markupPercent != null
+        ? priceFromMarkup(purchasePrice, markupPercent)
+        : Number(v.price);
+    return { mode, markupPercent, purchasePrice, price };
+  };
+
+  const handleGenerate = () => {
     const opts = parsedOptions();
     if (!opts.length) return;
 
-    if (isNew) {
-      const combos: VariantRow[] = [];
-      const build = (
-        idx: number,
-        current: Record<string, string>,
-      ) => {
-        if (idx >= opts.length) {
-          const suffix = Object.values(current)
-            .map((v) => v.replace(/\s/g, '').toUpperCase().slice(0, 4))
-            .join('-');
-          combos.push({
-            id: '',
-            sku: `${baseSku || 'SKU'}-${suffix}`,
-            price: basePrice,
-            comparePrice: null,
-            stock: 10,
-            isActive: true,
-            options: current,
-            optionValues: current,
-            imageUrl: null,
-            imageUrls: [],
-          });
+    // Biến thể đã có giữ nguyên id để không mất tồn kho và giá mua.
+    const existing = new Map(
+      variants.map((v) => [optionKey(v.optionValues ?? v.options ?? {}), v]),
+    );
+    const combos: VariantRow[] = [];
+    const build = (idx: number, current: Record<string, string>) => {
+      if (idx >= opts.length) {
+        const kept = existing.get(optionKey(current));
+        if (kept) {
+          combos.push(kept);
           return;
         }
-        for (const val of opts[idx].values) {
-          build(idx + 1, { ...current, [opts[idx].name]: val });
-        }
-      };
-      build(0, {});
-      setVariants(combos);
-      setSelectedIds([]);
-      return;
-    }
-
-    const res = await generateVariants({
-      id: productId!,
-      options: opts,
-      baseSku: baseSku || slug.toUpperCase(),
-      basePrice,
-      baseStock: 10,
-    }).unwrap();
-    if (Array.isArray(res.data)) {
-      setVariants(res.data.map(mapVariantToRow));
-      setSelectedIds([]);
-    }
+        const suffix = Object.values(current)
+          .map((v) => v.replace(/\s/g, '').toUpperCase().slice(0, 4))
+          .join('-');
+        combos.push({
+          id: '',
+          sku: `${baseSku || slug.toUpperCase() || 'SKU'}-${suffix}`,
+          price: basePrice,
+          comparePrice: null,
+          stock: 0,
+          isActive: true,
+          options: current,
+          optionValues: current,
+          imageUrl: null,
+          imageUrls: [],
+        });
+        return;
+      }
+      for (const val of opts[idx].values) {
+        build(idx + 1, { ...current, [opts[idx].name]: val });
+      }
+    };
+    build(0, {});
+    variantsTouchedRef.current = true;
+    setVariants(combos);
+    setSelectedIds([]);
   };
 
   const handleSave = async () => {
@@ -319,9 +342,11 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
     const variantPayload = variants.map((v) => ({
       id: v.id || undefined,
       sku: v.sku,
-      price: Number(v.price),
+      price: resolvePricing(v).price,
+      priceMode: resolvePricing(v).mode,
+      markupPercent:
+        resolvePricing(v).mode === 'percent' ? resolvePricing(v).markupPercent : null,
       comparePrice: v.comparePrice != null ? Number(v.comparePrice) : undefined,
-      stock: Number(v.stock),
       isActive: v.isActive,
       optionValues: ensureOptionRecord(v.optionValues ?? v.options),
       imageUrl: getVariantPrimaryImage(v) ?? null,
@@ -340,7 +365,6 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
       brandId: brandId || undefined,
       price: basePrice,
       sku: baseSku,
-      stock: variants.reduce((s, v) => s + Number(v.stock), 0),
       options: opts,
       variants: variantPayload,
       images: productImages,
@@ -361,13 +385,10 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
   const applyBulk = async () => {
     if (!variants.length) return;
 
-    const stockNum =
-      bulkStock !== '' ? Math.max(0, parseBulkNumber(bulkStock) ?? 0) : undefined;
     const priceNum = parseBulkNumber(bulkPrice);
     const compareNum = parseBulkNumber(bulkComparePrice);
 
-    const hasUpdates =
-      stockNum !== undefined || priceNum !== undefined || compareNum !== undefined;
+    const hasUpdates = priceNum !== undefined || compareNum !== undefined;
     if (!hasUpdates) return;
 
     const targetKeys =
@@ -381,15 +402,15 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
         if (!targetKeys.includes(key)) return v;
         return {
           ...v,
-          ...(stockNum !== undefined ? { stock: stockNum } : {}),
-          ...(priceNum !== undefined ? { price: priceNum } : {}),
+          ...(priceNum !== undefined
+            ? { price: priceNum, priceMode: 'manual' as const, markupPercent: null }
+            : {}),
           ...(compareNum !== undefined ? { comparePrice: compareNum } : {}),
         };
       }),
     );
 
     setSelectedIds([]);
-    setBulkStock('');
     setBulkPrice('');
     setBulkComparePrice('');
 
@@ -398,7 +419,6 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
       try {
         await bulkUpdate({
           variantIds: savedIds,
-          ...(stockNum !== undefined ? { stock: stockNum } : {}),
           ...(priceNum !== undefined ? { price: priceNum } : {}),
           ...(compareNum !== undefined ? { comparePrice: compareNum } : {}),
         }).unwrap();
@@ -411,7 +431,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
   const allVariantKeys = variants.map((v, i) => variantRowKey(v, i));
   const allVariantsSelected =
     variants.length > 0 && allVariantKeys.every((k) => selectedIds.includes(k));
-  const hasBulkInput = bulkStock !== '' || bulkPrice !== '' || bulkComparePrice !== '';
+  const hasBulkInput = bulkPrice !== '' || bulkComparePrice !== '';
 
   if (!isNew && isLoading) {
     return <p className="text-slate-600">{vi.common.loading}</p>;
@@ -429,7 +449,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900">
           {isNew ? vi.admin.newProduct : vi.admin.editProduct}
@@ -582,12 +602,6 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
             <CardTitle>Bảng biến thể ({variants.length})</CardTitle>
             <div className="flex gap-2">
               <Input
-                placeholder={vi.admin.stock}
-                className="w-24"
-                value={bulkStock}
-                onChange={(e) => setBulkStock(e.target.value)}
-              />
-              <Input
                 placeholder={vi.admin.variantPrice}
                 className="w-32"
                 value={bulkPrice}
@@ -629,6 +643,8 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
                       {o.name}
                     </th>
                   ))}
+                  <th className="px-3 py-2">Giá mua</th>
+                  <th className="px-3 py-2">Cách tính giá</th>
                   <th className="px-3 py-2">{vi.admin.variantPrice}</th>
                   <th className="px-3 py-2">{vi.admin.comparePrice}</th>
                   <th className="px-3 py-2">{vi.admin.stock}</th>
@@ -679,16 +695,78 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
                         {v.optionValues?.[o.name] ?? '—'}
                       </td>
                     ))}
+                    <td className="whitespace-nowrap px-3 py-2 text-slate-600">
+                      {resolvePricing(v).purchasePrice != null
+                        ? formatVND(resolvePricing(v).purchasePrice!)
+                        : '—'}
+                      {pricing.get(v.id)?.supplierName && (
+                        <p className="max-w-[160px] truncate text-xs text-slate-400">
+                          {pricing.get(v.id)!.supplierName}
+                        </p>
+                      )}
+                    </td>
                     <td className="px-3 py-2">
+                      <select
+                        className="h-8 w-32 rounded-lg border border-slate-200 bg-white px-2 text-sm"
+                        value={resolvePricing(v).mode}
+                        onChange={(e) => {
+                          const mode = e.target.value as PriceMode;
+                          const current = resolvePricing(v);
+                          const cost = current.purchasePrice;
+                          // Giữ giá gần với giá đang có khi đổi cách tính
+                          updateVariantAt(idx, {
+                            priceMode: mode,
+                            price: current.price,
+                            markupPercent:
+                              mode === 'percent' && cost
+                                ? Math.max(0, Math.round((current.price / cost - 1) * 10000) / 100)
+                                : null,
+                          });
+                        }}
+                      >
+                        <option value="manual">Nhập tay</option>
+                        <option value="percent" disabled={resolvePricing(v).purchasePrice == null}>
+                          % trên giá mua
+                        </option>
+                      </select>
+                      {resolvePricing(v).mode === 'percent' && (
+                        <label className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                          <Input
+                            type="number"
+                            min={0}
+                            className="h-8 w-24"
+                            value={resolvePricing(v).markupPercent ?? ''}
+                            onChange={(e) =>
+                              updateVariantAt(idx, {
+                                priceMode: 'percent',
+                                markupPercent:
+                                  e.target.value === ''
+                                    ? null
+                                    : Math.max(0, Number(e.target.value)),
+                              })
+                            }
+                          />
+                          %
+                        </label>
+                      )}
+                    </td>
+                    <td className="min-w-[170px] px-3 py-2">
                       <Input
                         type="number"
-                        className="h-8 w-28"
-                        value={v.price}
-                        onChange={(e) => {
-                          const next = [...variants];
-                          next[idx] = { ...next[idx], price: Number(e.target.value) };
-                          setVariants(next);
-                        }}
+                        className="h-8 w-32"
+                        value={resolvePricing(v).price}
+                        readOnly={resolvePricing(v).mode === 'percent'}
+                        onChange={(e) =>
+                          updateVariantAt(idx, {
+                            priceMode: 'manual',
+                            markupPercent: null,
+                            price: Number(e.target.value),
+                          })
+                        }
+                      />
+                      <ProfitNote
+                        price={resolvePricing(v).price}
+                        purchasePrice={resolvePricing(v).purchasePrice}
                       />
                     </td>
                     <td className="px-3 py-2">
@@ -708,19 +786,7 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
                         }}
                       />
                     </td>
-                    <td className="px-3 py-2">
-                      <Input
-                        type="number"
-                        className="h-8 w-20"
-                        value={v.stock}
-                        onChange={(e) => {
-                          const next = [...variants];
-                          const stock = Math.max(0, Number(e.target.value) || 0);
-                          next[idx] = { ...next[idx], stock };
-                          setVariants(next);
-                        }}
-                      />
-                    </td>
+                    <td className="px-3 py-2 text-slate-700">{v.stock}</td>
                     <td className="px-3 py-2">
                       <button
                         type="button"
@@ -742,13 +808,18 @@ export function AdminProductEditor({ productId }: AdminProductEditorProps) {
         </Card>
       )}
 
-      <Button size="lg" onClick={handleSave} disabled={creating || updating}>
+      <Button size="lg" onClick={handleSave} disabled={creating || updating || !pricingReady}>
         {creating || updating ? vi.common.loading : vi.admin.saveProduct}
       </Button>
       {variants.length > 0 && (
         <p className="text-sm text-slate-500">
           Tổng tồn kho: {variants.reduce((s, v) => s + Number(v.stock), 0)} · Giá từ{' '}
-          {formatVND(Math.min(...variants.map((v) => Number(v.price) || 0)))}
+          {formatVND(Math.min(...variants.map((v) => resolvePricing(v).price || 0)))}
+          {' '}· Số lượng lấy từ{' '}
+          <Link href={ROUTES.staff.inventory} className="text-blue-600 hover:underline">
+            kho hàng
+          </Link>
+          , chỉ thay đổi khi nhập kho hoặc kiểm kê.
         </p>
       )}
     </div>

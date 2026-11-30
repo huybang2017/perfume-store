@@ -12,6 +12,7 @@ import { ChatGateway } from '../../chat/gateways/chat.gateway';
 import type { NewUser, User } from '../../../database/schema/users';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { UpdateUserDto } from '../dto/update-user.dto';
+import { RoleRepository } from '../../roles/role.repository';
 import { UserMapper } from '../mappers/user.mapper';
 import { UserRepository } from '../repositories/user.repository';
 
@@ -29,6 +30,7 @@ export class UserService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly chatGateway: ChatGateway,
+    private readonly roles: RoleRepository,
   ) {}
 
   async getStats(actor: Actor, role?: string) {
@@ -65,6 +67,9 @@ export class UserService {
     );
     if (existing) throw new BusinessException(EMAIL_EXISTS, 409);
 
+    const role = dto.role ?? UserRole.CUSTOMER;
+    if (dto.staffRoleId) await this.assertStaffRole(role, dto.staffRoleId);
+
     const hashed = await bcrypt.hash(dto.password, 10);
     const user = await this.userRepository.create({
       id: randomUUID(),
@@ -72,7 +77,8 @@ export class UserService {
       password: hashed,
       fullName: dto.fullName,
       phone: dto.phone || null,
-      role: dto.role ?? UserRole.CUSTOMER,
+      role,
+      staffRoleId: dto.staffRoleId ?? null,
     });
     return successResponse(UserMapper.toResponse(user), 'Đã tạo người dùng');
   }
@@ -100,6 +106,15 @@ export class UserService {
         this.assertActorStillAdmin(actor, activeAdminIds);
         const target = await this.userRepository.findForUpdate(tx, id);
         if (!target) throw new BusinessException(NOT_FOUND, 404);
+
+        const nextRole = patch.role ?? target.role;
+        if (dto.staffRoleId) {
+          await this.assertStaffRole(nextRole, dto.staffRoleId);
+        }
+        if (nextRole !== UserRole.STAFF) patch.staffRoleId = null;
+        else if (dto.staffRoleId !== undefined) {
+          patch.staffRoleId = dto.staffRoleId;
+        }
 
         const roleChanged = !!patch.role && patch.role !== target.role;
         const locking = patch.isActive === false && target.isActive;
@@ -177,6 +192,15 @@ export class UserService {
         ? 'Đã xoá người dùng'
         : 'Tài khoản có dữ liệu lịch sử nên đã được vô hiệu hoá thay vì xoá',
     );
+  }
+
+  private async assertStaffRole(role: string, staffRoleId: string) {
+    if (role !== UserRole.STAFF) {
+      throw new BusinessException('Chỉ nhân viên mới gán được vai trò này');
+    }
+    if (!(await this.roles.findById(staffRoleId))) {
+      throw new BusinessException('Vai trò không tồn tại');
+    }
   }
 
   private isAdmin(actor: Actor) {

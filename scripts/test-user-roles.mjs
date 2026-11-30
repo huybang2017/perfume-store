@@ -81,6 +81,53 @@ function sql(statement) {
   );
 }
 
+async function testCustomRoles(adminToken) {
+  console.log('\nVai trò tự tạo và quyền được tick');
+  const create = (body, token = adminToken) => ({ token, body });
+  await expectStatus('từ chối quyền không tồn tại', 400, 'POST', '/roles',
+    create({ name: `Sai ${run}`, permissions: ['users.manage'] }));
+  await expectStatus('từ chối vai trò không có quyền', 400, 'POST', '/roles',
+    create({ name: `Rỗng ${run}`, permissions: [] }));
+  const role = await expectStatus('tạo vai trò', 201, 'POST', '/roles',
+    create({ name: `Thu ngân ${run}`, permissions: ['orders.approve'] }));
+  check('quyền duyệt tự kèm quyền xem đơn',
+    role.data?.permissions?.includes('orders.view'), JSON.stringify(role.data));
+  await expectStatus('trùng tên vai trò', 409, 'POST', '/roles',
+    create({ name: `thu ngân ${run}`, permissions: ['orders.view'] }));
+  await expectStatus('khách hàng không nhận vai trò nhân viên', 400, 'POST',
+    '/users', create({ email: mail('bad-role'), password: PASSWORD,
+      fullName: 'Sai vai trò', role: 'customer', staffRoleId: role.data.id }));
+  const made = await expectStatus('tạo nhân viên gán vai trò', 201, 'POST',
+    '/users', create({ email: mail('cashier'), password: PASSWORD,
+      fullName: 'Thu ngân thử', role: 'staff', staffRoleId: role.data.id }));
+  const login = await api('POST', '/auth/login', {
+    body: { email: mail('cashier'), password: PASSWORD },
+  });
+  const token = login.data?.accessToken;
+  check('đăng nhập trả về đúng quyền',
+    login.data?.user?.permissions?.join() === 'orders.view,orders.approve',
+    JSON.stringify(login.data?.user?.permissions));
+  await expectStatus('được xem thống kê đơn', 200, 'GET', '/orders/stats', { token });
+  for (const path of ['/invoices', '/inventory', '/payments', '/dashboard/stats', '/vouchers', '/users']) {
+    await expectStatus(`không được mở ${path}`, 403, 'GET', path, { token });
+  }
+  await expectStatus('không được huỷ hàng loạt', 403, 'PATCH', '/orders/bulk',
+    { token, body: { action: 'cancel', ids: [randomUUID()] } });
+  await expectStatus('không được huỷ qua đổi trạng thái', 403, 'PATCH',
+    `/orders/${randomUUID()}/status`, { token, body: { status: 'cancelled' } });
+  await expectStatus('nhân viên không quản lý được vai trò', 403, 'GET', '/roles', { token });
+  await expectStatus('tick thêm quyền hoá đơn', 200, 'PATCH', `/roles/${role.data.id}`,
+    create({ name: `Thu ngân ${run}`, permissions: ['orders.view', 'invoices.view'] }));
+  await expectStatus('quyền mới có hiệu lực ngay', 200, 'GET', '/invoices', { token });
+  await expectStatus('không xoá vai trò đang dùng', 409, 'DELETE',
+    `/roles/${role.data.id}`, { token: adminToken });
+  await expectStatus('bỏ vai trò riêng', 200, 'PATCH', `/users/${made.data.id}`,
+    create({ staffRoleId: null }));
+  await expectStatus('trở lại toàn quyền bán hàng', 200, 'GET', '/inventory', { token });
+  await expectStatus('xoá vai trò không còn dùng', 200, 'DELETE',
+    `/roles/${role.data.id}`, { token: adminToken });
+}
+
 console.log('Chuẩn bị tài khoản');
 const boot = await api('POST', '/auth/make-admin', {
   body: {
@@ -273,6 +320,8 @@ if (DB_CONTAINER) {
 } else {
   console.log('  skip  thiếu DB_CONTAINER: không kiểm tra tài khoản có đơn hàng');
 }
+
+await testCustomRoles(A);
 
 console.log(`\n${passed} đạt, ${failures.length} lỗi`);
 if (failures.length) {

@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '../../../common/constants';
@@ -9,6 +10,7 @@ import { InvoiceService } from '../services/invoice.service';
 @ApiBearerAuth()
 @Controller('invoices')
 @Roles(UserRole.ADMIN, UserRole.STAFF)
+@RequirePermission('invoices.view')
 export class InvoiceController {
   constructor(private readonly invoiceService: InvoiceService) {}
 

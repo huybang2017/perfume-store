@@ -56,6 +56,15 @@ export class UpdateUserDto {
   @IsEnum(UserRole, { message: 'Vai trò không hợp lệ' })
   role?: UserRole;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Vai trò nhân viên tự tạo; null = toàn quyền bán hàng',
+  })
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(36)
+  staffRoleId?: string | null;
+
   @ApiPropertyOptional()
   @ValidateIf(present)
   @IsBoolean()

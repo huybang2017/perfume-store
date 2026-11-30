@@ -11,6 +11,7 @@ import {
 } from '../../../database/schema/carts';
 import { products } from '../../../database/schema/products';
 import { productVariants } from '../../../database/schema/product-variants';
+import { variantStock } from '../../products/utils/stock.sql';
 
 @Injectable()
 export class CartRepository extends BaseRepository {
@@ -66,7 +67,7 @@ export class CartRepository extends BaseRepository {
         productIsActive: products.isActive,
         variantSku: productVariants.sku,
         variantPrice: productVariants.price,
-        variantStock: productVariants.stock,
+        variantStock,
         variantIsActive: productVariants.isActive,
         productImage: products.images,
       })

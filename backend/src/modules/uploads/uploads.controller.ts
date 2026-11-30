@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import {
   BadRequestException,
   Controller,
@@ -20,6 +21,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024;
 export class UploadsController {
   constructor(private readonly uploads: UploadsService) {}
 
+  @RequirePermission('products.manage')
   @Post('image')
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.STAFF)

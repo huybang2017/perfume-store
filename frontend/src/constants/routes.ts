@@ -35,6 +35,7 @@ export const ROUTES = {
     categories: '/staff/categories',
     brands: '/staff/brands',
     inventory: '/staff/inventory',
+    suppliers: '/staff/suppliers',
     orders: '/staff/orders',
     invoices: '/staff/invoices',
     payments: '/staff/payments',
@@ -49,6 +50,7 @@ export const ROUTES = {
    * lại là URL cũ, middleware chuyển sang `ROUTES.staff.*`.
    */
   admin: {
+    roles: '/admin/roles',
     root: '/admin',
     dashboard: '/admin/dashboard',
     products: '/admin/products',

@@ -1,3 +1,6 @@
+import { roleFor } from '../../../common/constants/permissions';
+import type { PermissionHolder } from '../../../common/constants/permissions';
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -48,9 +51,13 @@ export class PaymentController {
   findByOrder(
     @Param('orderId') orderId: string,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser() user: PermissionHolder,
   ) {
-    return this.paymentService.findByOrder(orderId, userId, role);
+    return this.paymentService.findByOrder(
+      orderId,
+      userId,
+      roleFor(user, 'orders.view'),
+    );
   }
 
   @ApiBearerAuth()
@@ -114,6 +121,7 @@ export class PaymentController {
 
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @RequirePermission('payments.manage')
   @Get('stats')
   getStats() {
     return this.paymentService.getStats();
@@ -121,6 +129,7 @@ export class PaymentController {
 
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @RequirePermission('payments.manage')
   @Get()
   findAll(@Query() query: PaymentQueryDto) {
     return this.paymentService.findAll(query);
@@ -128,6 +137,7 @@ export class PaymentController {
 
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @RequirePermission('payments.manage')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.paymentService.findOne(id);
@@ -135,6 +145,7 @@ export class PaymentController {
 
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @RequirePermission('payments.manage')
   @Post(':id/confirm-bank')
   confirmBank(
     @Param('id') id: string,
@@ -146,6 +157,7 @@ export class PaymentController {
 
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @RequirePermission('payments.manage')
   @Post(':id/refund')
   refund(@Param('id') id: string, @Body() body?: { note?: string }) {
     return this.paymentService.refundPayment(id, body?.note);

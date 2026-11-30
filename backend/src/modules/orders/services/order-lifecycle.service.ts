@@ -6,10 +6,9 @@ import { MSG } from '../../../common/i18n/messages.vi';
 import type { DbExecutor, DrizzleDB } from '../../../database';
 import { Order, OrderItem } from '../../../database/schema/orders';
 import { productVariants } from '../../../database/schema/product-variants';
-import { products } from '../../../database/schema/products';
 import { InvoiceRepository } from '../../invoices/repositories/invoice.repository';
-import { ProductRepository } from '../../products/repositories/product.repository';
 import { VariantRepository } from '../../products/repositories/variant.repository';
+import { variantStock } from '../../products/utils/stock.sql';
 import {
   InsufficientStockException,
   OrderTransitionException,
@@ -84,7 +83,6 @@ export class OrderLifecycleService {
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     private readonly orderRepository: OrderRepository,
     private readonly variantRepository: VariantRepository,
-    private readonly productRepository: ProductRepository,
     private readonly invoiceRepository: InvoiceRepository,
   ) {}
 
@@ -211,7 +209,6 @@ export class OrderLifecycleService {
   /** Throws (rolling the transaction back) if any single line is short. */
   private async deductStock(items: OrderItem[], tx: DbExecutor) {
     const shortages: StockShortage[] = [];
-    const touchedProducts: string[] = [];
 
     for (const line of toStockLines(items)) {
       if (line.variantRemoved) {
@@ -222,22 +219,15 @@ export class OrderLifecycleService {
         });
         continue;
       }
-      if (line.variantId) {
-        const updated = await this.variantRepository.decrementStock(
-          line.variantId,
+      // Dòng đơn cũ không có biến thể thì trừ vào biến thể mặc định.
+      const variantId = await this.stockVariantId(line, tx);
+      if (
+        variantId &&
+        (await this.variantRepository.decrementStock(
+          variantId,
           line.quantity,
           tx,
-        );
-        if (updated) {
-          touchedProducts.push(updated.productId);
-          continue;
-        }
-      } else if (
-        await this.productRepository.decrementStock(
-          line.productId,
-          line.quantity,
-          tx,
-        )
+        ))
       ) {
         continue;
       }
@@ -249,47 +239,35 @@ export class OrderLifecycleService {
     }
 
     if (shortages.length) throw new InsufficientStockException(shortages);
-    await this.variantRepository.syncStockAggregates(touchedProducts, tx);
   }
 
   private async restoreStock(items: OrderItem[], tx: DbExecutor) {
-    const touchedProducts: string[] = [];
     for (const line of toStockLines(items)) {
       if (line.variantRemoved) continue; // no variant left to return it to
-      if (line.variantId) {
-        const updated = await this.variantRepository.restoreStock(
-          line.variantId,
-          line.quantity,
-          tx,
-        );
-        if (updated) touchedProducts.push(updated.productId);
-      } else {
-        await this.productRepository.restoreStock(
-          line.productId,
-          line.quantity,
-          tx,
-        );
+      const variantId = await this.stockVariantId(line, tx);
+      if (variantId) {
+        await this.variantRepository.restoreStock(variantId, line.quantity, tx);
       }
     }
-    await this.variantRepository.syncStockAggregates(touchedProducts, tx);
+  }
+
+  private async stockVariantId(line: StockLine, tx: DbExecutor) {
+    if (line.variantId) return line.variantId;
+    const [first] = await this.variantRepository.findByProductId(
+      line.productId,
+      tx,
+    );
+    return first?.id;
   }
 
   /** Sellable stock, for the error message. Inactive or deleted counts as 0. */
   private async availableStock(line: StockLine, tx: DbExecutor) {
-    if (line.variantId) {
-      const [variant] = await tx
-        .select({
-          stock: productVariants.stock,
-          isActive: productVariants.isActive,
-        })
-        .from(productVariants)
-        .where(eq(productVariants.id, line.variantId));
-      return variant?.isActive ? variant.stock : 0;
-    }
-    const [product] = await tx
-      .select({ stock: products.stock })
-      .from(products)
-      .where(eq(products.id, line.productId));
-    return product?.stock ?? 0;
+    const variantId = await this.stockVariantId(line, tx);
+    if (!variantId) return 0;
+    const [variant] = await tx
+      .select({ stock: variantStock, isActive: productVariants.isActive })
+      .from(productVariants)
+      .where(eq(productVariants.id, variantId));
+    return variant?.isActive ? variant.stock : 0;
   }
 }

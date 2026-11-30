@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { PermissionGate } from '@/components/guards/PermissionGate';
 import { AdminSidebar } from '@/components/layout/AdminSidebar';
 import { AdminHeader } from '@/components/layout/AdminHeader';
 import { AdminGuard } from '@/components/guards/AdminGuard';
@@ -46,7 +47,9 @@ export function DashboardShell({
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <AdminHeader area={area} onMenuClick={() => setMobileOpen(true)} />
-          <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+          <main className="flex-1 p-4 sm:p-6 lg:p-8">
+            <PermissionGate>{children}</PermissionGate>
+          </main>
         </div>
       </div>
     </AdminGuard>

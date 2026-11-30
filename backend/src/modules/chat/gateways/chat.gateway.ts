@@ -12,6 +12,8 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Server, Socket } from 'socket.io';
 import { ChatService } from '../services/chat.service';
+import { RoleRepository } from '../../roles/role.repository';
+import { roleFor } from '../../../common/constants/permissions';
 import { UserRepository } from '../../users/repositories/user.repository';
 
 @WebSocketGateway({
@@ -31,6 +33,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
     private readonly userRepository: UserRepository,
+    private readonly roles: RoleRepository,
   ) {}
 
   /**
@@ -55,7 +58,8 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
     const user = await this.userRepository.findById(payload.sub);
     if (!user || !user.isActive) throw new Error('Unauthorized');
     socket.data.userId = user.id;
-    socket.data.role = user.role;
+    const permissions = await this.roles.permissionsOf(user);
+    socket.data.role = roleFor({ role: user.role, permissions }, 'chat.support');
   }
 
   /** Ngắt socket đang mở của tài khoản vừa bị khoá, xoá hoặc đổi quyền. */

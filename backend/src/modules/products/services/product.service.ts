@@ -222,7 +222,6 @@ export class ProductService {
       images: (source.images as string[]) ?? [],
       categoryId: source.categoryId ?? undefined,
       brandId: source.brandId ?? undefined,
-      stock: source.stock,
       isFeatured: false,
       options: variantData.options.map((o) => ({
         name: o.name,
@@ -232,7 +231,7 @@ export class ProductService {
         sku: `${v.sku}-COPY`,
         price: Number(v.price),
         comparePrice: v.comparePrice ? Number(v.comparePrice) : undefined,
-        stock: v.stock,
+        // Bản sao chưa nhập kho nên chưa có giá mua: giá chuyển về nhập tay
         weight: v.weight ? Number(v.weight) : undefined,
         isActive: v.isActive,
         optionValues: v.options,
@@ -260,11 +259,17 @@ export class ProductService {
     return ProductMapper.toResponse(product, {
       priceMin: agg.priceMin || Number(product.price),
       priceMax: agg.priceMax || Number(product.price),
-      totalStock: agg.totalStock || product.stock,
+      totalStock: agg.totalStock,
       variants: ProductMapper.mapVariants(variantData.variants),
       options: variantData.options,
       images: uniqueImages,
     });
+  }
+
+  /** Giá mua và cách tính giá — chỉ cho nhân viên, không trả ở API công khai. */
+  async getPricing(productId: string) {
+    const rows = await this.variantRepository.getPricing(productId);
+    return successResponse(rows);
   }
 
   async findOne(id: string) {
@@ -298,7 +303,6 @@ export class ProductService {
       thumbnailUrl: dto.thumbnailUrl ?? dto.images?.[0] ?? null,
       categoryId: dto.categoryId || null,
       brandId: dto.brandId || null,
-      stock: dto.stock ?? 0,
       isFeatured: dto.isFeatured ?? false,
       status,
       isActive: isActiveFromStatus(status),
@@ -312,7 +316,8 @@ export class ProductService {
           sku: v.sku,
           price: v.price,
           comparePrice: v.comparePrice,
-          stock: v.stock,
+          priceMode: v.priceMode,
+          markupPercent: v.markupPercent,
           weight: v.weight,
           isActive: v.isActive,
           optionValues: v.optionValues,
@@ -326,7 +331,6 @@ export class ProductService {
         sku: dto.sku ?? `SKU-${dto.slug}`,
         price: dto.price,
         comparePrice: dto.comparePrice,
-        stock: dto.stock ?? 0,
       });
     }
 
@@ -349,7 +353,10 @@ export class ProductService {
       payload.isActive = isActiveFromStatus(status);
     }
 
-    const product = await this.productRepository.update(id, payload);
+    // A request carrying only variants has no product column to write
+    const product = Object.values(payload).some((v) => v !== undefined)
+      ? await this.productRepository.update(id, payload)
+      : await this.productRepository.findById(id);
     if (!product) throw new BusinessException(MSG.PRODUCT_NOT_FOUND, 404);
 
     if (variants?.length) {
@@ -371,7 +378,8 @@ export class ProductService {
           sku: v.sku,
           price: v.price,
           comparePrice: v.comparePrice,
-          stock: v.stock,
+          priceMode: v.priceMode,
+          markupPercent: v.markupPercent,
           weight: v.weight,
           isActive: v.isActive,
           optionValues: v.optionValues,
@@ -398,7 +406,8 @@ export class ProductService {
         sku: v.sku,
         price: v.price,
         comparePrice: v.comparePrice,
-        stock: v.stock,
+        priceMode: v.priceMode,
+        markupPercent: v.markupPercent,
         weight: v.weight,
         isActive: v.isActive,
         optionValues: v.optionValues,
@@ -416,7 +425,6 @@ export class ProductService {
     await this.variantRepository.bulkUpdate(dto.variantIds, {
       price: dto.price,
       comparePrice: dto.comparePrice,
-      stock: dto.stock,
       isActive: dto.isActive,
     });
     return successResponse(null, 'Bulk update completed');
@@ -426,7 +434,6 @@ export class ProductService {
     options: { name: string; values: string[] }[],
     baseSku: string,
     basePrice: number,
-    baseStock = 0,
   ) {
     if (!options.length) return [];
 
@@ -456,7 +463,7 @@ export class ProductService {
       return {
         sku: `${baseSku}-${suffix || i + 1}`,
         price: basePrice,
-        stock: baseStock,
+        stock: 0,
         isActive: true,
         optionValues,
         imageUrl: null,

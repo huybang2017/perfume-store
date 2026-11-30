@@ -3,12 +3,13 @@ import { eq, isNull } from 'drizzle-orm';
 import { createDrizzleClient } from '../index';
 import { products } from '../schema/products';
 import { productVariants, productImages } from '../schema/product-variants';
+import { inventories } from '../schema/inventory';
 import { cartItems } from '../schema/carts';
 import { orderItems } from '../schema/orders';
 import 'dotenv/config';
 
 /**
- * Migrates legacy products (price/stock on product row) into default variants.
+ * Migrates legacy products (price on the product row) into default variants.
  * Run: npx tsx src/database/seeders/migrate-variants.ts
  */
 async function migrate() {
@@ -36,9 +37,9 @@ async function migrate() {
       sku,
       price: product.price,
       comparePrice: product.comparePrice ?? null,
-      stock: product.stock,
       isActive: product.isActive,
     });
+    await db.insert(inventories).values({ variantId });
 
     const images = (product.images as string[]) ?? [];
     for (let i = 0; i < images.length; i++) {

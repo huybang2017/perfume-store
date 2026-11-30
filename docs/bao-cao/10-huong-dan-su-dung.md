@@ -52,7 +52,7 @@ Khu bán hàng có menu bên trái: Tổng quan, Sản phẩm, Biến thể, Dan
 ### 10.3.1. Thêm, sửa, xóa sản phẩm
 
 1. **Thêm:** vào **Sản phẩm**, bấm **Thêm mới**. Nhập tên, đường dẫn (slug), mô tả, danh mục, thương hiệu, mã SKU gốc, giá cơ bản; chọn trạng thái **Đang bán** nếu muốn bán ngay.
-2. Ở phần **Biến thể sản phẩm**, để thuộc tính "Dung tích" và nhập các giá trị cách nhau bởi dấu phẩy (ví dụ `5ml, 100ml`), bấm **Tạo biến thể**. Nhập mã SKU, giá, tồn kho cho từng dòng. Bấm **Lưu sản phẩm**.
+2. Ở phần **Biến thể sản phẩm**, để thuộc tính "Dung tích" và nhập các giá trị cách nhau bởi dấu phẩy (ví dụ `5ml, 100ml`), bấm **Tạo biến thể**. Nhập mã SKU cho từng dòng và chọn **Cách tính giá**: nhập tay giá bán (dòng ghi chú bên dưới cho biết lãi hoặc lỗ so với giá mua), hoặc nhập phần trăm lãi trên giá mua. Trang sản phẩm không nhập số lượng; số tồn lấy từ **Kho hàng**. Bấm **Lưu sản phẩm**.
 3. **Sửa:** bấm **Chỉnh sửa** ở dòng sản phẩm, đổi thông tin rồi bấm **Lưu sản phẩm**.
 4. **Xóa:** bấm biểu tượng thùng rác, đọc thông báo rồi **Xác nhận xóa**. Sản phẩm đã có đơn hàng được chuyển sang **Ngưng kinh doanh** (lưu trữ) để giữ lịch sử; sản phẩm chưa có đơn bị xóa hẳn.
 
@@ -90,7 +90,13 @@ Vào **Thanh toán**. Với giao dịch chuyển khoản đang chờ, kiểm tra
 
 Báo cáo xếp đơn theo **ngày đặt**. **Doanh thu** là tổng tiền các đơn đã duyệt và chưa hủy; **Đã thu tiền** chỉ tính phần đã ghi nhận thanh toán.
 
-**Thống kê tồn kho:** vào **Kho hàng** để xem tổng tồn, số biến thể sắp hết và đã hết, danh sách theo số tồn tăng dần; có thể sửa số tồn rồi bấm **Lưu**.
+**Nhà cung cấp:** vào **Nhà cung cấp** để thêm, sửa, chuyển sang ngừng hợp tác hoặc xóa. Nhà cung cấp đã có hàng nhập thì không xóa được.
+
+**Nhập hàng:** vào **Kho hàng**, bấm **Nhập hàng** ở biến thể, chọn nhà cung cấp, nhập số lượng, giá mua, ghi chú rồi bấm **Nhập kho**. Hộp thoại hiện trước giá bán sau khi nhập, dòng lãi hoặc lỗ và lịch sử nhập. Tồn kho tăng, giá mua gần nhất được cập nhật; biến thể tính giá theo phần trăm được tính lại giá bán.
+
+**Kiểm kê:** bấm **Kiểm kê** để đặt lại số lượng thực tế; giá mua không đổi.
+
+**Thống kê tồn kho:** vào **Kho hàng** để xem tổng tồn, số biến thể sắp hết và đã hết, danh sách theo số tồn tăng dần.
 
 ### 10.3.7. Việc khác
 
@@ -101,13 +107,14 @@ Báo cáo xếp đơn theo **ngày đặt**. **Doanh thu** là tổng tiền cá
 
 ## 10.4. Quản trị viên
 
-Khu quản trị (`/admin`) tách biệt với khu bán hàng, gồm **Tổng quan**, **Người dùng & phân quyền**, **Cài đặt**. Nhân viên và khách hàng mở địa chỉ `/admin/...` sẽ bị chuyển về trang của mình. Quản trị viên vào được khu bán hàng bằng liên kết **Sang khu bán hàng** ở cuối menu.
+Khu quản trị (`/admin`) tách biệt với khu bán hàng, gồm **Tổng quan**, **Người dùng & phân quyền**, **Vai trò & quyền**, **Cài đặt**. Nhân viên và khách hàng mở địa chỉ `/admin/...` sẽ bị chuyển về trang của mình. Quản trị viên vào được khu bán hàng bằng liên kết **Sang khu bán hàng** ở cuối menu.
 
 | Việc cần làm | Các bước |
 |---|---|
 | Tìm, lọc người dùng | Gõ tên, email, số điện thoại; lọc theo vai trò, trạng thái. |
-| Thêm người dùng | Bấm **Thêm người dùng**, nhập họ tên, email, số điện thoại, chọn vai trò, nhập mật khẩu (tối thiểu 8 ký tự), bấm **Lưu**. |
-| Sửa, phân quyền | Bấm **Sửa**, đổi thông tin hoặc **Vai trò** (Quản trị viên, Nhân viên bán hàng, Khách hàng), có thể đặt mật khẩu mới, bấm **Lưu**. |
+| Thêm người dùng | Bấm **Thêm người dùng**, nhập họ tên, email, số điện thoại, tick một vai trò, nhập mật khẩu (tối thiểu 8 ký tự), bấm **Lưu**. |
+| Sửa, phân quyền | Bấm **Sửa**, đổi thông tin hoặc tick **Vai trò** khác (Quản trị viên, Nhân viên bán hàng, Khách hàng hoặc vai trò tự tạo), có thể đặt mật khẩu mới, bấm **Lưu**. |
+| Tạo vai trò | Vào **Vai trò & quyền**, bấm **Tạo vai trò**, nhập tên, tick các quyền, bấm **Lưu**. Sau đó gán vai trò khi thêm hoặc sửa người dùng. Vai trò đang được gán thì không xóa được. |
 | Khóa, mở khóa | Bấm **Khoá** rồi xác nhận: người đó không đăng nhập được. Bấm **Mở khoá** để cho phép lại. |
 | Xóa | Bấm **Xoá** rồi xác nhận. Tài khoản đã có đơn hàng, đánh giá hoặc tin nhắn chỉ bị khóa để giữ lịch sử; tài khoản chưa có dữ liệu bị xóa hẳn. |
 | Cấu hình cửa hàng | Vào **Cài đặt**: thông tin cửa hàng, phương thức thanh toán, phí vận chuyển, thông tin SEO; bấm **Lưu** ở từng khung. |
@@ -122,6 +129,6 @@ Quản trị viên không thể tự khóa, tự xóa hay tự đổi vai trò c
 |---|---|
 | Không đăng nhập được | Kiểm tra email, mật khẩu; nếu tài khoản bị khóa, nhờ quản trị viên mở khóa. |
 | Không bấm được **Thêm vào giỏ hàng** | Chọn dung tích; nếu hiện "Hết hàng" thì chọn dung tích hoặc sản phẩm khác. |
-| Duyệt đơn báo không đủ tồn kho | Nhập thêm hàng (sửa số tồn ở **Kho hàng**) hoặc hủy đơn. |
+| Duyệt đơn báo không đủ tồn kho | Lập phiếu nhập ở **Kho hàng** hoặc hủy đơn. |
 | Không thấy nút **Hủy đơn hàng** | Đơn đã sang bước đóng gói trở đi; liên hệ cửa hàng. |
 | Trang báo không kết nối được API | Kiểm tra backend ở cổng 4000 và PostgreSQL đang chạy. |

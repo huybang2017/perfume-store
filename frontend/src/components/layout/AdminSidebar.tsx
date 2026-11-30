@@ -15,6 +15,7 @@ import { viUsers } from '@/lib/i18n/vi.users';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import type { DashboardArea } from '@/lib/role-routes';
+import { can, permissionForPath } from '@/lib/permissions';
 import { SIDEBAR_MENUS } from '@/components/layout/sidebar-menus';
 
 interface AdminSidebarProps {
@@ -33,7 +34,11 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
-  const links = SIDEBAR_MENUS[area];
+  // Chỉ hiện mục mà tài khoản được cấp quyền.
+  const links = SIDEBAR_MENUS[area].filter(({ href }) => {
+    const permission = permissionForPath(href);
+    return !permission || can(user, permission);
+  });
   // Chỉ quản trị viên dùng được cả hai khu.
   const otherArea =
     user?.role !== 'admin'
@@ -57,7 +62,7 @@ export function AdminSidebar({
         )}
       >
         {!collapsed && (
-          <Link href={links[0].href} className="flex items-center gap-2">
+          <Link href={links[0]?.href ?? '/'} className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
               <Store className="h-4 w-4" />
             </div>

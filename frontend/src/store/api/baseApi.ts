@@ -85,9 +85,11 @@ export const baseApi = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: [
     'Product',
+    'Supplier',
     'Category',
     'Brand',
     'User',
+    'Role',
     'Auth',
     'Dashboard',
     'Cart',

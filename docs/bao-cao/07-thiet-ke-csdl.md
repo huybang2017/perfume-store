@@ -1,6 +1,6 @@
 # 7. Thiết kế cơ sở dữ liệu
 
-Hệ quản trị CSDL: **PostgreSQL** (bản 16 trong Docker Compose). Lược đồ khai báo bằng Drizzle ORM tại `backend/src/database/schema/`. Tổng cộng **25 bảng** và **33 khóa ngoại**.
+Hệ quản trị CSDL: **PostgreSQL** (bản 16 trong Docker Compose). Lược đồ khai báo bằng Drizzle ORM tại `backend/src/database/schema/`. Tổng cộng **29 bảng** và **39 khóa ngoại**.
 
 ## 7.1. Từ kho dữ liệu đến bảng
 
@@ -8,7 +8,7 @@ Mỗi kho dữ liệu trong [DFD mức đỉnh](05-dfd-muc-dinh.md) được chu
 
 | Kho dữ liệu | Bảng |
 |---|---|
-| D1 Người dùng | `users`, `user_addresses` |
+| D1 Người dùng | `users`, `user_addresses`, `staff_roles` |
 | D2 Phiên đăng nhập | `refresh_tokens` |
 | D3 Hàng hóa | `categories`, `brands`, `products`, `product_variants`, `product_options`, `product_option_values`, `variant_option_values`, `product_images` |
 | D4 Khuyến mãi | `vouchers` |
@@ -20,6 +20,8 @@ Mỗi kho dữ liệu trong [DFD mức đỉnh](05-dfd-muc-dinh.md) được chu
 | D10 Hội thoại | `conversations`, `chat_messages` |
 | D11 Thông báo | `notifications` |
 | D12 Cấu hình | `settings` |
+| D13 Nhà cung cấp | `suppliers` |
+| D14 Kho hàng | `inventories`, `inventory_receipts` |
 
 ## 7.2. Lược đồ quan hệ tổng thể
 
@@ -61,6 +63,12 @@ erDiagram
   users |o--o{ conversations : "nhân viên phụ trách"
   conversations ||--o{ chat_messages : "gồm"
   products |o--o{ chat_messages : "gửi kèm"
+  suppliers |o--o{ inventories : "cung cấp gần nhất"
+  product_variants ||--o| inventories : "tồn kho"
+  product_variants ||--o{ inventory_receipts : "được nhập"
+  suppliers ||--o{ inventory_receipts : "giao hàng"
+  users |o--o{ inventory_receipts : "lập phiếu"
+  staff_roles |o--o{ users : "cấp quyền"
   settings
 ```
 
@@ -108,7 +116,8 @@ erDiagram
     varchar sku UK
     numeric price
     numeric compare_price
-    integer stock
+    varchar price_mode
+    numeric markup_percent
     numeric weight
     boolean is_active
     varchar image_url
@@ -154,12 +163,51 @@ erDiagram
     varchar thumbnail_url
     varchar category_id FK
     varchar brand_id FK
-    integer stock
     boolean is_featured
     boolean is_active
     varchar status
     timestamp created_at
     timestamp updated_at
+  }
+```
+
+### Kho hàng và nhà cung cấp (D13, D14)
+
+```mermaid
+erDiagram
+  suppliers |o--o{ inventories : "cung cấp gần nhất"
+  product_variants ||--o| inventories : "tồn kho"
+  product_variants ||--o{ inventory_receipts : "được nhập"
+  suppliers ||--o{ inventory_receipts : "giao hàng"
+  users |o--o{ inventory_receipts : "lập phiếu"
+  suppliers {
+    varchar id PK
+    varchar name UK
+    varchar contact_name
+    varchar phone
+    varchar email
+    text address
+    text note
+    boolean is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+  inventories {
+    varchar variant_id PK, FK
+    varchar supplier_id FK
+    integer quantity
+    numeric purchase_price
+    timestamp updated_at
+  }
+  inventory_receipts {
+    varchar id PK
+    varchar variant_id FK
+    varchar supplier_id FK
+    integer quantity
+    numeric purchase_price
+    text note
+    varchar created_by FK
+    timestamp created_at
   }
 ```
 
@@ -393,13 +441,13 @@ erDiagram
 ## 7.4. Quy ước và ràng buộc
 
 - **PK**: khóa chính, đều là chuỗi UUID do ứng dụng sinh. **UK**: giá trị duy nhất, được CSDL ràng buộc.
-- **FK**: khóa ngoại được khai báo trong CSDL (33 khóa, liệt kê ở mục dưới).
+- **FK**: khóa ngoại được khai báo trong CSDL (39 khóa, liệt kê ở mục dưới).
 - Hai liên hệ **không** khai báo khóa ngoại:
   - `orders.voucher_code` ghi lại mã khuyến mãi đã dùng (liên hệ logic với `vouchers.code`). Đây là bản chụp: quản trị viên vẫn xóa được mã cũ và đơn vẫn giữ nguyên. `invoices.voucher_code` cũng vậy.
   - `chat_messages.sender_id` có thể là mã người dùng, mã khách vãng lai hoặc `system-auto-reply` (tin trả lời tự động).
 - `invoices` lưu bản chụp người mua, người duyệt và dòng hàng (cột `items` kiểu JSON) để hóa đơn không đổi sau khi lập; sau đó ứng dụng chỉ cập nhật `status`, `voided_at`, `void_reason`. Mã sản phẩm, biến thể trong `items` không phải khóa ngoại. Ngoại lệ duy nhất: khi tài khoản người duyệt bị xóa, CSDL đặt `issued_by` về trống, còn `issued_by_name` giữ nguyên.
-- `order_items` lưu lại tên, mã, giá tại thời điểm đặt để đơn cũ không đổi khi sản phẩm bị sửa; vì vậy đây là dư thừa có chủ đích. `products.price`, `products.stock` cũng tồn tại song song với giá, tồn của biến thể; số liệu bán hàng lấy theo biến thể.
-- Các ràng buộc nghiệp vụ như số lượng không âm, số sao 1–5 được kiểm tra ở ứng dụng, không khai báo ở CSDL.
+- `order_items` lưu lại tên, mã, giá tại thời điểm đặt để đơn cũ không đổi khi sản phẩm bị sửa; vì vậy đây là dư thừa có chủ đích. `products.price` cũng tồn tại song song với giá của biến thể; số liệu bán hàng lấy theo biến thể. Số lượng tồn **không** lưu ở `products` hay `product_variants` mà chỉ ở `inventories`.
+- CSDL ràng buộc số tồn không âm và số lượng nhập lớn hơn 0. Các quy tắc còn lại, như số sao 1–5, được kiểm tra ở ứng dụng.
 - Cột "Mặc định" ghi giá trị mặc định khai báo trong lược đồ; `updated_at` được ứng dụng cập nhật khi sửa bản ghi.
 - Cột thời gian lưu giờ UTC (CSDL đặt múi giờ UTC); giao diện và báo cáo tính ngày theo giờ Việt Nam.
 
@@ -444,6 +492,12 @@ erDiagram
 | `conversations.assigned_staff_id` | `users.id` | SET NULL |
 | `chat_messages.conversation_id` | `conversations.id` | CASCADE |
 | `chat_messages.product_id` | `products.id` | SET NULL |
+| `users.staff_role_id` | `staff_roles.id` | RESTRICT |
+| `inventories.variant_id` | `product_variants.id` | CASCADE |
+| `inventories.supplier_id` | `suppliers.id` | RESTRICT |
+| `inventory_receipts.variant_id` | `product_variants.id` | CASCADE |
+| `inventory_receipts.supplier_id` | `suppliers.id` | RESTRICT |
+| `inventory_receipts.created_by` | `users.id` | SET NULL |
 
 Ứng dụng xử lý trước để người dùng không gặp lỗi của CSDL:
 
@@ -464,6 +518,7 @@ erDiagram
 | `phone` | varchar(20) |  | Không |  | Số điện thoại |
 | `avatar` | varchar(500) |  | Không |  | Đường dẫn ảnh đại diện |
 | `role` | enum: admin, staff, customer |  | Có | 'customer' | Vai trò, quyết định quyền và giao diện |
+| `staff_role_id` | varchar(36) | FK → `staff_roles.id` (không cho xóa vai trò đang dùng) | Không |  | Vai trò nhân viên tự tạo; để trống là toàn quyền bán hàng |
 | `is_active` | boolean |  | Có | true | Tài khoản còn được đăng nhập (false là bị khóa) |
 | `created_at` | timestamp |  | Có | now() | Thời điểm tạo |
 | `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
@@ -539,7 +594,6 @@ erDiagram
 | `thumbnail_url` | varchar(500) |  | Không |  | Ảnh đại diện |
 | `category_id` | varchar(36) | FK → categories.id | Không |  | Danh mục |
 | `brand_id` | varchar(36) | FK → brands.id | Không |  | Thương hiệu |
-| `stock` | integer |  | Có | 0 | Số tồn ở cấp sản phẩm (tồn dùng khi bán lấy theo biến thể) |
 | `is_featured` | boolean |  | Không | false | Sản phẩm nổi bật |
 | `is_active` | boolean |  | Có | true | Đang kinh doanh |
 | `status` | varchar(20) |  | Có | 'active' | Trạng thái: draft, active, out_of_stock, archived |
@@ -555,7 +609,8 @@ erDiagram
 | `sku` | varchar(100) | UK | Có |  | Mã hàng của biến thể |
 | `price` | numeric(12,2) |  | Có |  | Giá bán |
 | `compare_price` | numeric(12,2) |  | Không |  | Giá so sánh |
-| `stock` | integer |  | Có | 0 | Số lượng tồn |
+| `price_mode` | varchar(10) |  | Có | 'manual' | Cách tính giá bán: `manual` (nhập tay) hoặc `percent` (giá mua cộng phần trăm lãi) |
+| `markup_percent` | numeric(7,2) |  | Không |  | Phần trăm lãi trên giá mua, dùng khi `price_mode` là `percent` |
 | `weight` | numeric(10,2) |  | Không |  | Khối lượng |
 | `is_active` | boolean |  | Có | true | Đang bán |
 | `image_url` | varchar(500) |  | Không |  | Ảnh biến thể |
@@ -802,11 +857,62 @@ Ràng buộc duy nhất trên cặp (`variant_id`, `option_value_id`).
 | `value` | text |  | Không |  | Giá trị |
 | `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
 
+### 7.5.26. `staff_roles` – Vai trò nhân viên và quyền được cấp (kho D1)
+
+Bảng `users` tham chiếu bảng này qua `staff_role_id` (một vai trò gán cho nhiều tài khoản).
+
+| Thuộc tính | Kiểu | Khóa | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|---|---|
+| `id` | varchar(36) | PK | Có |  | Mã định danh (UUID) |
+| `name` | varchar(100) | UK | Có |  | Tên vai trò |
+| `description` | text |  | Không |  | Mô tả |
+| `permissions` | json |  | Có | [] | Danh sách mã quyền được tick |
+| `created_at` | timestamp |  | Có | now() | Thời điểm tạo |
+| `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
+
+### 7.5.27. `suppliers` – Nhà cung cấp (kho D13)
+
+| Thuộc tính | Kiểu | Khóa | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|---|---|
+| `id` | varchar(36) | PK | Có |  | Mã định danh (UUID) |
+| `name` | varchar(255) | UK | Có |  | Tên nhà cung cấp |
+| `contact_name` | varchar(150) |  | Không |  | Người liên hệ |
+| `phone` | varchar(30) |  | Không |  | Số điện thoại |
+| `email` | varchar(255) |  | Không |  | Email |
+| `address` | text |  | Không |  | Địa chỉ |
+| `note` | text |  | Không |  | Ghi chú |
+| `is_active` | boolean |  | Có | true | Còn hợp tác |
+| `created_at` | timestamp |  | Có | now() | Thời điểm tạo |
+| `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
+
+### 7.5.28. `inventories` – Kho hàng: nơi duy nhất lưu số lượng tồn, mỗi biến thể một dòng (kho D14)
+
+| Thuộc tính | Kiểu | Khóa | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|---|---|
+| `variant_id` | varchar(36) | PK, FK → product_variants.id | Có |  | Biến thể |
+| `supplier_id` | varchar(36) | FK → suppliers.id | Không |  | Nhà cung cấp của lần nhập gần nhất |
+| `quantity` | integer |  | Có | 0 | Số lượng tồn, ràng buộc không âm |
+| `purchase_price` | numeric(12,2) |  | Không |  | Giá mua của lần nhập gần nhất |
+| `updated_at` | timestamp |  | Có | now() | Thời điểm cập nhật gần nhất |
+
+### 7.5.29. `inventory_receipts` – Phiếu nhập hàng, mỗi lần nhập một biến thể (kho D14)
+
+| Thuộc tính | Kiểu | Khóa | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|---|---|
+| `id` | varchar(36) | PK | Có |  | Mã định danh (UUID) |
+| `variant_id` | varchar(36) | FK → product_variants.id | Có |  | Biến thể được nhập |
+| `supplier_id` | varchar(36) | FK → suppliers.id | Có |  | Nhà cung cấp |
+| `quantity` | integer |  | Có |  | Số lượng nhập, ràng buộc lớn hơn 0 |
+| `purchase_price` | numeric(12,2) |  | Có |  | Giá mua một đơn vị |
+| `note` | text |  | Không |  | Ghi chú |
+| `created_by` | varchar(36) | FK → users.id | Không |  | Người lập phiếu |
+| `created_at` | timestamp |  | Có | now() | Thời điểm nhập |
+
 ## 7.6. Script SQL
 
 | Tệp | Nội dung |
 |---|---|
-| `database/perfume_store.sql` | **Tệp nộp:** cấu trúc đầy đủ (25 bảng, kiểu enum, khóa, ràng buộc) và dữ liệu demo cho mọi bảng |
+| `database/perfume_store.sql` | **Tệp nộp:** cấu trúc đầy đủ (29 bảng, kiểu enum, khóa, ràng buộc) và dữ liệu demo cho mọi bảng |
 | `backend/src/database/migrations/0000_init.sql` | Chỉ cấu trúc; lệnh `db:migrate` dùng tệp này |
 
 Cả hai chỉ chạy trên CSDL rỗng. Cách nạp xem [mục 9.4](09-cai-dat.md#94-hướng-dẫn-cài-đặt-windows-powershell), cách xuất lại xem [mục 9.6](09-cai-dat.md#96-xuất-lại-script-sql).

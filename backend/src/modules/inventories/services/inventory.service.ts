@@ -1,15 +1,23 @@
 import { Injectable, Inject } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { and, asc, desc, eq, inArray, lte, sql, ilike, or } from 'drizzle-orm';
 import { DRIZZLE } from '../../../common/constants';
 import { createDrizzleClient } from '../../../database';
 import { products } from '../../../database/schema/products';
 import { productVariants } from '../../../database/schema/product-variants';
+import {
+  inventories,
+  inventoryReceipts,
+  suppliers,
+} from '../../../database/schema/inventory';
+import { variantStock } from '../../products/utils/stock.sql';
+import { priceFromMarkup } from '../../products/utils/pricing.util';
+import { CreateReceiptDto } from '../dto/create-receipt.dto';
 import { BusinessException } from '../../../common/exceptions/business.exception';
 import {
   paginationMeta,
   successResponse,
 } from '../../../common/utils/api-response.util';
-import { ProductRepository } from '../../products/repositories/product.repository';
 import { VariantRepository } from '../../products/repositories/variant.repository';
 import { ProductMapper } from '../../products/mappers/product.mapper';
 import { UpdateStockDto } from '../dto/update-stock.dto';
@@ -27,7 +35,6 @@ const LOW_STOCK_THRESHOLD = 10;
 export class InventoryService {
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
-    private readonly productRepository: ProductRepository,
     private readonly variantRepository: VariantRepository,
   ) {}
 
@@ -35,7 +42,7 @@ export class InventoryService {
     const [totalRow, lowRow, outRow] = await Promise.all([
       this.db
         .select({
-          total: sql<number>`coalesce(sum(${productVariants.stock}), 0)`,
+          total: sql<number>`coalesce(sum(${variantStock}), 0)`,
         })
         .from(productVariants)
         .innerJoin(products, eq(productVariants.productId, products.id))
@@ -50,8 +57,8 @@ export class InventoryService {
           and(
             eq(productVariants.isActive, true),
             eq(products.isActive, true),
-            lte(productVariants.stock, LOW_STOCK_THRESHOLD),
-            sql`${productVariants.stock} > 0`,
+            lte(variantStock, LOW_STOCK_THRESHOLD),
+            sql`${variantStock} > 0`,
           ),
         ),
       this.db
@@ -62,7 +69,7 @@ export class InventoryService {
           and(
             eq(productVariants.isActive, true),
             eq(products.isActive, true),
-            eq(productVariants.stock, 0),
+            eq(variantStock, 0),
           ),
         ),
     ]);
@@ -140,12 +147,12 @@ export class InventoryService {
       query.productId ? eq(products.id, query.productId) : undefined,
       stockFilter === InventoryStockFilter.LOW
         ? and(
-            lte(productVariants.stock, LOW_STOCK_THRESHOLD),
-            sql`${productVariants.stock} > 0`,
+            lte(variantStock, LOW_STOCK_THRESHOLD),
+            sql`${variantStock} > 0`,
           )
         : undefined,
       stockFilter === InventoryStockFilter.OUT
-        ? eq(productVariants.stock, 0)
+        ? eq(variantStock, 0)
         : undefined,
       query.categoryId ? eq(products.categoryId, query.categoryId) : undefined,
       query.brandId ? eq(products.brandId, query.brandId) : undefined,
@@ -168,12 +175,12 @@ export class InventoryService {
     const sort = query.sort ?? InventorySortOption.STOCK_ASC;
     const orderBy =
       sort === InventorySortOption.STOCK_DESC
-        ? desc(productVariants.stock)
+        ? desc(variantStock)
         : sort === InventorySortOption.NAME_ASC
           ? asc(products.name)
           : sort === InventorySortOption.NAME_DESC
             ? desc(products.name)
-            : asc(productVariants.stock);
+            : asc(variantStock);
 
     const [rows, countResult] = await Promise.all([
       this.db
@@ -181,7 +188,12 @@ export class InventoryService {
           product: products,
           variantId: productVariants.id,
           variantSku: productVariants.sku,
-          variantStock: productVariants.stock,
+          variantStock,
+          purchasePrice: inventories.purchasePrice,
+          supplierId: inventories.supplierId,
+          supplierName: suppliers.name,
+          priceMode: productVariants.priceMode,
+          markupPercent: productVariants.markupPercent,
           variantPrice: productVariants.price,
           variantComparePrice: productVariants.comparePrice,
           variantImageUrl: productVariants.imageUrl,
@@ -190,8 +202,10 @@ export class InventoryService {
         })
         .from(productVariants)
         .innerJoin(products, eq(productVariants.productId, products.id))
+        .leftJoin(inventories, eq(inventories.variantId, productVariants.id))
+        .leftJoin(suppliers, eq(suppliers.id, inventories.supplierId))
         .where(whereClause)
-        .orderBy(orderBy)
+        .orderBy(orderBy, asc(productVariants.id))
         .limit(limit)
         .offset(offset),
       this.db
@@ -212,6 +226,13 @@ export class InventoryService {
       variantId: row.variantId,
       variantSku: row.variantSku,
       variantStock: row.variantStock,
+      purchasePrice:
+        row.purchasePrice == null ? null : Number(row.purchasePrice),
+      supplierId: row.supplierId,
+      supplierName: row.supplierName,
+      priceMode: row.priceMode,
+      markupPercent:
+        row.markupPercent == null ? null : Number(row.markupPercent),
       variantPrice: Number(row.variantPrice),
       variantComparePrice: row.variantComparePrice
         ? Number(row.variantComparePrice)
@@ -256,23 +277,109 @@ export class InventoryService {
     });
   }
 
-  async updateStock(productId: string, dto: UpdateStockDto) {
-    const defaultVariant =
-      await this.variantRepository.findDefaultByProductId(productId);
-    if (defaultVariant) {
-      await this.variantRepository.bulkUpdate([defaultVariant.id], {
-        stock: dto.stock,
-      });
-    } else {
-      await this.productRepository.update(productId, { stock: dto.stock });
-    }
+  /**
+   * Nhập hàng từ nhà cung cấp: cộng số lượng, ghi giá mua mới nhất và tính lại
+   * giá bán của biến thể đang đặt giá theo phần trăm.
+   */
+  async receive(dto: CreateReceiptDto, userId: string) {
+    const productId = await this.db.transaction(async (tx) => {
+      const [variant] = await tx
+        .select()
+        .from(productVariants)
+        .where(eq(productVariants.id, dto.variantId))
+        .for('update');
+      if (!variant) throw new BusinessException('Không tìm thấy biến thể', 404);
 
-    const product = await this.productRepository.findById(productId);
-    if (!product) throw new BusinessException('Không tìm thấy sản phẩm', 404);
-    const full = await this.productRepository.findById(productId);
+      const [supplier] = await tx
+        .select()
+        .from(suppliers)
+        .where(eq(suppliers.id, dto.supplierId));
+      if (!supplier?.isActive) {
+        throw new BusinessException('Nhà cung cấp không tồn tại hoặc đã ngừng');
+      }
+
+      const latest = {
+        supplierId: dto.supplierId,
+        purchasePrice: String(dto.purchasePrice),
+      };
+      await tx
+        .insert(inventories)
+        .values({
+          variantId: dto.variantId,
+          quantity: dto.quantity,
+          ...latest,
+        })
+        .onConflictDoUpdate({
+          target: inventories.variantId,
+          set: {
+            quantity: sql`${inventories.quantity} + ${dto.quantity}`,
+            updatedAt: new Date(),
+            ...latest,
+          },
+        });
+      await tx.insert(inventoryReceipts).values({
+        id: randomUUID(),
+        variantId: dto.variantId,
+        quantity: dto.quantity,
+        note: dto.note?.trim() || null,
+        createdBy: userId,
+        ...latest,
+      });
+
+      if (variant.priceMode === 'percent' && variant.markupPercent != null) {
+        await tx
+          .update(productVariants)
+          .set({
+            price: String(
+              priceFromMarkup(
+                dto.purchasePrice,
+                Number(variant.markupPercent),
+              ),
+            ),
+          })
+          .where(eq(productVariants.id, variant.id));
+        await this.variantRepository.syncProductAggregates(
+          variant.productId,
+          tx,
+        );
+      }
+      return variant.productId;
+    });
+    return successResponse({ productId }, 'Đã nhập kho');
+  }
+
+  async findReceipts(variantId: string) {
+    const rows = await this.db
+      .select({
+        id: inventoryReceipts.id,
+        quantity: inventoryReceipts.quantity,
+        purchasePrice: inventoryReceipts.purchasePrice,
+        note: inventoryReceipts.note,
+        createdAt: inventoryReceipts.createdAt,
+        supplierName: suppliers.name,
+      })
+      .from(inventoryReceipts)
+      .innerJoin(suppliers, eq(suppliers.id, inventoryReceipts.supplierId))
+      .where(eq(inventoryReceipts.variantId, variantId))
+      .orderBy(desc(inventoryReceipts.createdAt))
+      .limit(50);
     return successResponse(
-      ProductMapper.toResponse(full!),
-      'Stock updated',
+      rows.map((r) => ({ ...r, purchasePrice: Number(r.purchasePrice) })),
     );
+  }
+
+  /** Kiểm kê: đặt lại số lượng thực tế, không đổi giá mua. */
+  async adjustQuantity(variantId: string, dto: UpdateStockDto) {
+    if (!(await this.variantRepository.findById(variantId))) {
+      throw new BusinessException('Không tìm thấy biến thể', 404);
+    }
+    await this.db
+      .insert(inventories)
+      .values({ variantId, quantity: dto.quantity })
+      .onConflictDoUpdate({
+        target: inventories.variantId,
+        set: { quantity: dto.quantity, updatedAt: new Date() },
+      });
+    return successResponse(null, 'Đã cập nhật tồn kho');
   }
 }

@@ -1,3 +1,4 @@
+import { RequirePermission } from '../../../common/decorators/require-permission.decorator';
 import {
   Body,
   Controller,
@@ -40,6 +41,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   getStats() {
@@ -47,6 +49,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Patch('bulk')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   bulkProducts(@Body() dto: BulkProductDto) {
@@ -59,6 +62,14 @@ export class ProductController {
     return this.productService.findBySlug(slug);
   }
 
+  @ApiBearerAuth()
+  @RequirePermission('products.manage')
+  @Get(':id/pricing')
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  getPricing(@Param('id') id: string) {
+    return this.productService.getPricing(id);
+  }
+
   @Public()
   @Get(':id')
   findOne(@Param('id') id: string) {
@@ -66,6 +77,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Post()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   create(@Body() dto: CreateProductDto) {
@@ -73,6 +85,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Patch('variants/bulk')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   bulkVariants(@Body() dto: BulkVariantUpdateDto) {
@@ -80,6 +93,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Post(':id/variants')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   saveVariants(@Param('id') id: string, @Body() dto: SaveProductVariantsDto) {
@@ -87,6 +101,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Post(':id/variants/generate')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   generateVariants(
@@ -96,19 +111,18 @@ export class ProductController {
       options: { name: string; values: string[] }[];
       baseSku: string;
       basePrice: number;
-      baseStock?: number;
     },
   ) {
     const variants = this.productService.generateVariantCombinations(
       body.options,
       body.baseSku,
       body.basePrice,
-      body.baseStock,
     );
     return { success: true, data: variants };
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Post(':id/duplicate')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   duplicate(@Param('id') id: string) {
@@ -116,6 +130,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.manage')
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
@@ -123,6 +138,7 @@ export class ProductController {
   }
 
   @ApiBearerAuth()
+  @RequirePermission('products.delete')
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   remove(@Param('id') id: string) {

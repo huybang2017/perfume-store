@@ -13,6 +13,7 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 import { AuthModule } from './modules/auth/auth.module';
 import { AccountModule } from './modules/account/account.module';
 import { UsersModule } from './modules/users/users.module';
+import { RolesModule } from './modules/roles/roles.module';
 import { ProductsModule } from './modules/products/products.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { BrandsModule } from './modules/brands/brands.module';
@@ -68,6 +69,7 @@ import { EmailModule } from './integrations/email/email.module';
     StripeModule,
     EmailModule,
     HealthModule,
+    RolesModule,
     AuthModule,
     AccountModule,
     UsersModule,

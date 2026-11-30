@@ -82,7 +82,6 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
       db,
       orderRepository,
       variantRepository,
-      productRepository,
       invoiceRepository,
     );
     orderService = new OrderService(
@@ -117,7 +116,7 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
   beforeEach(async () => {
     await db.execute(sql`truncate table invoices, payment_history, payments,
       order_status_history, order_items, orders, cart_items, carts,
-      product_variants, products, users cascade`);
+      product_variants, products, suppliers, users cascade`);
     await db.insert(schema.users).values([
       {
         id: customerId,
@@ -140,13 +139,16 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
       name: 'Nước hoa thử',
       slug: 'nuoc-hoa-thu',
       price: '100000',
-      stock: 15,
     });
     variantA = randomUUID();
     variantB = randomUUID();
     await db.insert(schema.productVariants).values([
-      { id: variantA, productId, sku: 'A', price: '100000', stock: 10 },
-      { id: variantB, productId, sku: 'B', price: '200000', stock: 5 },
+      { id: variantA, productId, sku: 'A', price: '100000' },
+      { id: variantB, productId, sku: 'B', price: '200000' },
+    ]);
+    await db.insert(schema.inventories).values([
+      { variantId: variantA, quantity: 10 },
+      { variantId: variantB, quantity: 5 },
     ]);
   });
 
@@ -154,13 +156,17 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
   const stockOf = async (id: string) =>
     (await variantRepository.findById(id))!.stock;
 
-  const productStock = async () => {
-    const [row] = await db
-      .select({ stock: schema.products.stock })
-      .from(schema.products)
-      .where(eq(schema.products.id, productId));
-    return row.stock;
-  };
+  const productStock = async () =>
+    (await variantRepository.findByProductId(productId)).reduce(
+      (sum, v) => sum + v.stock,
+      0,
+    );
+
+  const setStock = (variantId: string, quantity: number) =>
+    db
+      .update(schema.inventories)
+      .set({ quantity })
+      .where(eq(schema.inventories.variantId, variantId));
 
   const stocks = async () => ({
     a: await stockOf(variantA),
@@ -280,7 +286,7 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
       [variantA, 3],
       [variantB, 4],
     ]);
-    await variantRepository.bulkUpdate([variantB], { stock: 1 });
+    await setStock(variantB, 1);
 
     await expect(lifecycle.approve(order.id, staffId)).rejects.toThrow(
       /Không đủ tồn kho.*cần 4, còn 1/,
@@ -452,7 +458,7 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
 
   it('a payment for an order that is short stays pending but is recorded', async () => {
     const order = await placeOrder([[variantB, 4]]);
-    await variantRepository.bulkUpdate([variantB], { stock: 0 });
+    await setStock(variantB, 0);
     const payment = await startPayment(order.id);
 
     const result = await paymentService.markPaid(payment, 'TXN', 'ok');
@@ -654,7 +660,6 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
     id,
     sku,
     price: 100000,
-    stock: 10,
     optionValues: {},
   });
 
@@ -694,7 +699,7 @@ describeWithDb('Sales staff flows (real PostgreSQL)', () => {
     await expect(lifecycle.approve(pending.id, staffId)).rejects.toThrow();
     // nothing is left to return the stock to, and other stock is untouched
     await lifecycle.cancel(approved.id, 'Thử hủy');
-    expect(await productStock()).toBe(10);
+    expect(await productStock()).toBe(5);
     expect(await invoiceOf(approved.id)).toMatchObject({ status: 'void' });
   });
 
