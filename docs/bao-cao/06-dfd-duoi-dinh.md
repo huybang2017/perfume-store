@@ -13,14 +13,6 @@ flowchart LR
   D1[["D1 | Người dùng"]]:::store
   D2[["D2 | Phiên đăng nhập"]]:::store
   P1_2("1.2<br/>Quản lý hồ sơ<br/>và địa chỉ"):::proc
-  P1_3("1.3<br/>Quản lý người dùng,<br/>phân quyền"):::proc
-  P1_4("1.4<br/>Quản lý cấu hình<br/>hệ thống"):::proc
-  D12[["D12 | Cấu hình"]]:::store
-  D6[["D6 | Đơn hàng"]]:::store
-  D9[["D9 | Đánh giá"]]:::store
-  D10[["D10 | Hội thoại"]]:::store
-  D5[["D5 | Giỏ hàng"]]:::store
-  D11[["D11 | Thông báo"]]:::store
   KH -->|"Thông tin đăng ký, đăng nhập"| P1_1
   P1_1 -->|"Kết quả xác thực khách hàng"| KH
   NV -->|"Thông tin đăng nhập nhân viên"| P1_1
@@ -36,14 +28,41 @@ flowchart LR
   D1 -->|"Hồ sơ, địa chỉ hiện có"| P1_2
   P1_2 -->|"Hồ sơ, địa chỉ cập nhật"| D1
   P1_2 -->|"Phiên bị thu hồi khi đổi mật khẩu"| D2
-  QT -->|"Yêu cầu quản lý người dùng, phân quyền"| P1_3
-  P1_3 -->|"Danh sách người dùng, vai trò"| QT
-  D1 -->|"Dữ liệu người dùng"| P1_3
-  P1_3 -->|"Người dùng, vai trò cập nhật"| D1
+  classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
+  classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
+  classDef store fill:#ffffff,stroke:#385723,color:#000
+```
+
+```mermaid
+flowchart LR
+  QT["E3<br/>Quản trị viên"]:::ent
+  P1_4("1.4<br/>Quản lý cấu hình<br/>hệ thống"):::proc
+  D12[["D12 | Cấu hình"]]:::store
   QT -->|"Thông tin cấu hình"| P1_4
   P1_4 -->|"Cấu hình hiện hành"| QT
   D12 -->|"Dữ liệu cấu hình"| P1_4
   P1_4 -->|"Cấu hình cập nhật"| D12
+  classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
+  classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
+  classDef store fill:#ffffff,stroke:#385723,color:#000
+```
+
+```mermaid
+flowchart LR
+  NV["E2<br/>Nhân viên bán hàng"]:::ent
+  QT["E3<br/>Quản trị viên"]:::ent
+  D1[["D1 | Người dùng"]]:::store
+  D2[["D2 | Phiên đăng nhập"]]:::store
+  P1_3("1.3<br/>Quản lý người dùng,<br/>phân quyền"):::proc
+  D6[["D6 | Đơn hàng"]]:::store
+  D9[["D9 | Đánh giá"]]:::store
+  D10[["D10 | Hội thoại"]]:::store
+  D5[["D5 | Giỏ hàng"]]:::store
+  D11[["D11 | Thông báo"]]:::store
+  QT -->|"Yêu cầu quản lý người dùng, phân quyền"| P1_3
+  P1_3 -->|"Danh sách người dùng, vai trò"| QT
+  D1 -->|"Dữ liệu người dùng"| P1_3
+  P1_3 -->|"Người dùng, vai trò cập nhật"| D1
   NV -->|"Yêu cầu xem khách hàng"| P1_3
   P1_3 -->|"Danh sách khách hàng"| NV
   P1_3 -->|"Phiên bị thu hồi khi khóa, đổi quyền"| D2
@@ -107,9 +126,6 @@ flowchart LR
   QT["E3<br/>Quản trị viên"]:::ent
   P2_3("2.3<br/>Quản lý<br/>khuyến mãi"):::proc
   D4[["D4 | Khuyến mãi"]]:::store
-  P2_4("2.4<br/>Quản lý<br/>nhà cung cấp"):::proc
-  P2_5("2.5<br/>Nhập kho,<br/>kiểm kê"):::proc
-  D13[["D13 | Nhà cung cấp"]]:::store
   D14[["D14 | Kho hàng"]]:::store
   KH -->|"Từ khóa, tiêu chí lọc"| P2_1
   P2_1 -->|"Thông tin hàng hóa, số lượng tồn"| KH
@@ -128,6 +144,19 @@ flowchart LR
   P2_3 -->|"Khuyến mãi cập nhật"| D4
   D14 -->|"Số lượng tồn hiển thị"| P2_1
   D14 -->|"Tồn kho, giá mua của hàng hóa"| P2_2
+  classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
+  classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
+  classDef store fill:#ffffff,stroke:#385723,color:#000
+```
+
+```mermaid
+flowchart LR
+  D3[["D3 | Hàng hóa"]]:::store
+  NV["E2<br/>Nhân viên bán hàng"]:::ent
+  P2_4("2.4<br/>Quản lý<br/>nhà cung cấp"):::proc
+  P2_5("2.5<br/>Nhập kho,<br/>kiểm kê"):::proc
+  D13[["D13 | Nhà cung cấp"]]:::store
+  D14[["D14 | Kho hàng"]]:::store
   NV -->|"Thông tin nhà cung cấp"| P2_4
   P2_4 -->|"Danh sách nhà cung cấp"| NV
   D13 -->|"Nhà cung cấp hiện có"| P2_4
@@ -254,9 +283,6 @@ flowchart LR
   D6[["D6 | Đơn hàng"]]:::store
   P4_2("4.2<br/>Duyệt đơn hàng"):::proc
   P6_1("6.1<br/>Lập hóa đơn"):::proc
-  P4_3("4.3<br/>Hủy đơn hàng"):::proc
-  P6_2("6.2<br/>Hủy hóa đơn"):::proc
-  P4_4("4.4<br/>Cập nhật<br/>trạng thái giao hàng"):::proc
   P5_2("5.2<br/>Tiếp nhận kết quả<br/>từ cổng thanh toán"):::proc
   P5_3("5.3<br/>Xác nhận chuyển khoản,<br/>hoàn tiền, tra cứu"):::proc
   D14[["D14 | Kho hàng"]]:::store
@@ -270,6 +296,24 @@ flowchart LR
   D6 -->|"Dữ liệu đơn hàng"| P4_2
   P4_2 -->|"Trạng thái, lịch sử đơn"| D6
   P4_2 -->|"Yêu cầu lập hóa đơn"| P6_1
+  P5_2 -->|"Yêu cầu duyệt tự động đơn đã thanh toán"| P4_2
+  P5_3 -->|"Yêu cầu duyệt tự động đơn đã thanh toán"| P4_2
+  D14 -->|"Số lượng tồn khi duyệt"| P4_2
+  P4_2 -->|"Tồn kho đã trừ"| D14
+  classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
+  classDef proc fill:#deebf7,stroke:#1f4e79,color:#000
+  classDef store fill:#ffffff,stroke:#385723,color:#000
+```
+
+```mermaid
+flowchart LR
+  KH["E1<br/>Khách hàng"]:::ent
+  NV["E2<br/>Nhân viên bán hàng"]:::ent
+  D6[["D6 | Đơn hàng"]]:::store
+  P4_3("4.3<br/>Hủy đơn hàng"):::proc
+  P6_2("6.2<br/>Hủy hóa đơn"):::proc
+  P4_4("4.4<br/>Cập nhật<br/>trạng thái giao hàng"):::proc
+  D14[["D14 | Kho hàng"]]:::store
   KH -->|"Yêu cầu hủy đơn của khách"| P4_3
   P4_3 -->|"Kết quả hủy đơn cho khách"| KH
   NV -->|"Yêu cầu hủy đơn của nhân viên"| P4_3
@@ -281,10 +325,6 @@ flowchart LR
   P4_4 -->|"Kết quả cập nhật trạng thái"| NV
   D6 -->|"Dữ liệu đơn hàng"| P4_4
   P4_4 -->|"Trạng thái, lịch sử đơn"| D6
-  P5_2 -->|"Yêu cầu duyệt tự động đơn đã thanh toán"| P4_2
-  P5_3 -->|"Yêu cầu duyệt tự động đơn đã thanh toán"| P4_2
-  D14 -->|"Số lượng tồn khi duyệt"| P4_2
-  P4_2 -->|"Tồn kho đã trừ"| D14
   P4_3 -->|"Tồn kho hoàn lại"| D14
   classDef ent fill:#fff2cc,stroke:#7f6000,stroke-width:2px,color:#000
   classDef proc fill:#deebf7,stroke:#1f4e79,color:#000

@@ -306,6 +306,26 @@ def parse(text):
     return blocks
 
 
+def compact_flows(rows):
+    if rows[0] != ['STT', 'Nguồn', 'Đích', 'Dòng dữ liệu']:
+        return rows
+    groups = {}
+    for number, source, target, name in rows[1:]:
+        groups.setdefault((source, target), []).append((int(number), name))
+
+    def ranges(numbers):
+        parts, start = [], 0
+        for i in range(1, len(numbers) + 1):
+            if i == len(numbers) or numbers[i] != numbers[i - 1] + 1:
+                first, last = numbers[start], numbers[i - 1]
+                parts.append(str(first) if first == last else f'{first}–{last}')
+                start = i
+        return ', '.join(parts)
+
+    return [rows[0]] + [[ranges([n for n, _ in v]), a, b, '; '.join(t for _, t in v)]
+                        for (a, b), v in groups.items()]
+
+
 def number_headings(blocks, chapter):
     """Giữ số đã có; mục chưa đánh số được đánh tiếp theo mục cha."""
     prefix = {1: chapter}
@@ -341,8 +361,8 @@ def png_size(path):
 doc = Document()
 normal = doc.styles['Normal']
 set_font(normal, 13)
-normal.paragraph_format.line_spacing = 1.25
-normal.paragraph_format.space_after = Pt(5)
+normal.paragraph_format.line_spacing = 1.15
+normal.paragraph_format.space_after = Pt(3)
 for name, size, italic in (('Heading 1', 15, False), ('Heading 2', 14, False),
                            ('Heading 3', 13, False), ('Heading 4', 13, True)):
     style = doc.styles[name]
@@ -529,13 +549,14 @@ def picture(path, width_cm, height_cm):
     p.add_run().add_picture(str(path), width=Cm(width))
 
 
-files = sorted(f for f in DOCS.glob('[01]*.md') if not f.name.startswith('00'))
+files = sorted(f for f in DOCS.glob('[01]*.md') if not f.name.startswith(('00', '13')))
 started = False
 missing = []
 for path in files:
     appendix = path.name.startswith('13')
     chapter = 'A' if appendix else str(int(path.name[:2]))
     blocks = number_headings(parse(path.read_text(encoding='utf-8')), chapter)
+    blocks = [(k, compact_flows(d) if k == 'table' else d) for k, d in blocks]
 
     # Mỗi khối thuộc một khổ trang; đề mục và đoạn dẫn đi cùng sơ đồ khổ lớn
     layout = ['A4p'] * len(blocks)
@@ -556,6 +577,7 @@ for path in files:
             layout[j] = info['page']
 
     heading_text, figure, table = '', 0, 0
+    noted = set()
     used_captions = {}
     for i, (kind, data) in enumerate(blocks):
         wanted = layout[i]
@@ -621,7 +643,7 @@ for path in files:
             used_captions[base] = used_captions.get(base, 0) + 1
             text = base if used_captions[base] == 1 else f'{base} ({used_captions[base]})'
             caption('Bảng', chapter, table, text, above=True)
-            make_table(doc, data, size=10.5 if len(data[0]) > 5 else 11.5)
+            make_table(doc, data, size=10 if len(data[0]) > 3 else 10.5)
             para(doc, after=2, single=True)
         elif kind == 'image':
             alt, src = data
@@ -632,7 +654,7 @@ for path in files:
             figure += 1
             w, h = png_size(source)
             # ảnh chụp cả trang được cao hơn; ảnh thường để hai hình vừa một trang
-            picture(source, text_width_cm(doc.sections[-1]), 21.5 if h > w else 10.8)
+            picture(source, text_width_cm(doc.sections[-1]), 14.0 if h > w else 7.2)
             caption('Hình', chapter, figure, alt, above=False)
         elif kind == 'mermaid':
             figure += 1
@@ -640,7 +662,7 @@ for path in files:
             info = META[key]
             diagram_index += 1
             section = doc.sections[-1]
-            room = (section.page_height - section.top_margin - section.bottom_margin) / 360000 - (6.0 if info['numbered'] else 3.0)
+            room = (section.page_height - section.top_margin - section.bottom_margin) / 360000 - (4.5 if info['numbered'] else 3.0)
             width = min(text_width_cm(section), info['wpt'] * 2.54 / 72)
             picture(DIAGRAMS / f'{key}.png', width, min(room, info['hpt'] * 2.54 / 72))
             text = plain(heading_text)
@@ -648,18 +670,17 @@ for path in files:
                 text = 'DFD mức đỉnh – sơ đồ tổng thể'
             if text in ('Sơ đồ', 'Sơ đồ phân rã chức năng'):
                 text = {'4': 'Sơ đồ ngữ cảnh'}.get(chapter, text)
-            if re.match(r'(Nhóm chức năng|Tiến trình|Hàng hóa|Giỏ hàng|Tài khoản)', text):
+            if re.match(r'(Nhóm chức năng|Phần [abc]|Tiến trình|Hàng hóa|Giỏ hàng|Tài khoản)', text):
                 prefix = {'3': 'Sơ đồ phân rã chức năng – ', '5': 'DFD mức đỉnh – ',
                           '7': 'Lược đồ nhóm '}.get(chapter, '')
                 text = prefix + text[0].lower() + text[1:]
             if text.startswith('Phân rã tiến trình'):
                 text = 'DFD dưới đỉnh – ' + text[0].lower() + text[1:]
             caption('Hình', chapter, figure, text, above=False)
-            if info['numbered']:
-                para(doc, 'Do sơ đồ tổng thể có rất nhiều dòng dữ liệu, mỗi mũi tên ghi **số thứ tự** '
-                          'của các dòng trong bảng dòng dữ liệu mức đỉnh ở cuối chương. Tên đầy đủ của '
-                          'từng dòng được ghi trên tám hình tách theo tiến trình ở mục tiếp theo; hợp '
-                          'tám hình đó lại đúng bằng sơ đồ này. Trang này nên in khổ A3.',
+            if info['numbered'] and chapter not in noted:
+                noted.add(chapter)
+                para(doc, 'Để sơ đồ gọn, mỗi mũi tên trong các hình của chương này ghi **số thứ tự** '
+                          'của dòng dữ liệu. Tên đầy đủ xem ở bảng dòng dữ liệu của chương.',
                      12, italic=True, align=JUSTIFY)
 
 doc.core_properties.title = 'Báo cáo đồ án Phân tích thiết kế hệ thống thông tin'

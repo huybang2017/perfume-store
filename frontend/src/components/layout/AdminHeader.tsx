@@ -4,12 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, Bell, LogOut, ExternalLink, Menu } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { useDispatch } from 'react-redux';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
-import { logout } from '@/store/slices/authSlice';
+import { useLogout } from '@/hooks/useLogout';
 import { ROUTES } from '@/constants/routes';
 import { vi } from '@/lib/i18n';
 import { viUsers } from '@/lib/i18n/vi.users';
@@ -23,7 +22,7 @@ interface AdminHeaderProps {
 
 export function AdminHeader({ area, onMenuClick }: AdminHeaderProps) {
   const router = useRouter();
-  const dispatch = useDispatch();
+  const logout = useLogout();
   const { user } = useAuth();
 
   const initials = user?.fullName
@@ -34,7 +33,7 @@ export function AdminHeader({ area, onMenuClick }: AdminHeaderProps) {
     .toUpperCase() ?? 'QT';
 
   const handleLogout = () => {
-    dispatch(logout());
+    logout();
     router.push(ROUTES.auth.login);
   };
 

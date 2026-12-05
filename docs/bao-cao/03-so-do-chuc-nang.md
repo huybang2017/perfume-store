@@ -22,6 +22,11 @@ flowchart LR
   F2 --> F2_3["2.3 Quản lý khuyến mãi"]
   F2 --> F2_4["2.4 Quản lý nhà cung cấp"]
   F2 --> F2_5["2.5 Nhập kho, kiểm kê"]
+```
+
+```mermaid
+flowchart LR
+  R["0. Hệ thống bán nước hoa trực tuyến"]
   R --> F3["3.0 Đặt hàng"]
   F3 --> F3_1["3.1 Quản lý giỏ hàng"]
   F3 --> F3_2["3.2 Kiểm tra thông tin đặt hàng"]

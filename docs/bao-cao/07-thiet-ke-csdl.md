@@ -23,54 +23,9 @@ Mỗi kho dữ liệu trong [DFD mức đỉnh](05-dfd-muc-dinh.md) được chu
 | D13 Nhà cung cấp | `suppliers` |
 | D14 Kho hàng | `inventories`, `inventory_receipts` |
 
-## 7.2. Lược đồ quan hệ tổng thể
+## 7.2. Quan hệ tổng thể
 
-Hình dưới chỉ vẽ bảng và quan hệ; thuộc tính xem ở các hình theo nhóm và mục 7.5.
-
-```mermaid
-erDiagram
-  categories |o--o{ categories : "danh mục con"
-  categories |o--o{ products : "phân loại"
-  brands |o--o{ products : "sản xuất"
-  products ||--o{ product_variants : "có biến thể"
-  products ||--o{ product_options : "có thuộc tính"
-  product_options ||--o{ product_option_values : "gồm giá trị"
-  product_variants ||--o{ variant_option_values : "mang"
-  product_option_values ||--o{ variant_option_values : "được gắn"
-  products ||--o{ product_images : "có ảnh"
-  product_variants |o--o{ product_images : "có ảnh riêng"
-  users ||--o{ user_addresses : "lưu"
-  users ||--o{ refresh_tokens : "đăng nhập"
-  users ||--o| carts : "có"
-  carts ||--o{ cart_items : "chứa"
-  products ||--o{ cart_items : "được chọn"
-  product_variants ||--o{ cart_items : "được thêm"
-  users ||--o{ orders : "đặt"
-  vouchers |o--o{ orders : "áp dụng"
-  orders ||--|{ order_items : "gồm"
-  products ||--o{ order_items : "được mua"
-  product_variants |o--o{ order_items : "biến thể mua"
-  orders ||--o{ order_status_history : "có lịch sử"
-  orders ||--o{ payments : "được thanh toán"
-  payments ||--o{ payment_history : "có lịch sử"
-  orders ||--o| invoices : "được lập hóa đơn"
-  users ||--o{ invoices : "là người mua"
-  users |o--o{ invoices : "duyệt, lập"
-  users ||--o{ reviews : "viết"
-  products ||--o{ reviews : "được đánh giá"
-  users ||--o{ notifications : "nhận"
-  users |o--o{ conversations : "khách mở"
-  users |o--o{ conversations : "nhân viên phụ trách"
-  conversations ||--o{ chat_messages : "gồm"
-  products |o--o{ chat_messages : "gửi kèm"
-  suppliers |o--o{ inventories : "cung cấp gần nhất"
-  product_variants ||--o| inventories : "tồn kho"
-  product_variants ||--o{ inventory_receipts : "được nhập"
-  suppliers ||--o{ inventory_receipts : "giao hàng"
-  users |o--o{ inventory_receipts : "lập phiếu"
-  staff_roles |o--o{ users : "cấp quyền"
-  settings
-```
+Các bảng và quan hệ được vẽ theo nhóm ở mục 7.3; quan hệ giữa các nhóm xem bảng khóa ngoại ở mục 7.4.
 
 ## 7.3. Lược đồ theo nhóm
 
@@ -215,17 +170,11 @@ erDiagram
 
 ```mermaid
 erDiagram
-  users ||--o| carts : "có"
   carts ||--o{ cart_items : "chứa"
-  users ||--o{ orders : "đặt"
-  vouchers |o--o{ orders : "áp dụng"
   orders ||--|{ order_items : "gồm"
   orders ||--o{ order_status_history : "có lịch sử"
   orders ||--o{ payments : "được thanh toán"
-  payments ||--o{ payment_history : "có lịch sử"
   orders ||--o| invoices : "được lập hóa đơn"
-  users ||--o{ invoices : "là người mua"
-  users |o--o{ invoices : "duyệt, lập"
   carts {
     varchar id PK
     varchar user_id FK, UK
@@ -291,6 +240,16 @@ erDiagram
     text note
     timestamp created_at
   }
+```
+
+```mermaid
+erDiagram
+  users ||--o| carts : "có"
+  users ||--o{ orders : "đặt"
+  vouchers |o--o{ orders : "áp dụng"
+  payments ||--o{ payment_history : "có lịch sử"
+  users ||--o{ invoices : "là người mua"
+  users |o--o{ invoices : "duyệt, lập"
   order_items {
     varchar id PK
     varchar order_id FK
@@ -358,12 +317,6 @@ erDiagram
 
 ```mermaid
 erDiagram
-  users ||--o{ user_addresses : "lưu"
-  users ||--o{ refresh_tokens : "đăng nhập"
-  users ||--o{ reviews : "viết"
-  users ||--o{ notifications : "nhận"
-  users |o--o{ conversations : "khách mở"
-  users |o--o{ conversations : "nhân viên phụ trách"
   conversations ||--o{ chat_messages : "gồm"
   conversations {
     varchar id PK
@@ -401,6 +354,16 @@ erDiagram
     timestamp revoked_at
     timestamp created_at
   }
+```
+
+```mermaid
+erDiagram
+  users ||--o{ user_addresses : "lưu"
+  users ||--o{ refresh_tokens : "đăng nhập"
+  users ||--o{ reviews : "viết"
+  users ||--o{ notifications : "nhận"
+  users |o--o{ conversations : "khách mở"
+  users |o--o{ conversations : "nhân viên phụ trách"
   reviews {
     varchar id PK
     varchar product_id FK

@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { ChevronDown, ShoppingBag, LogOut, User, LayoutGrid } from 'lucide-react';
-import { useDispatch } from 'react-redux';
 import { Button } from '@/components/ui/button';
 import { useGetCartQuery } from '@/store/api/cartApi';
 import { useAuth } from '@/hooks/useAuth';
-import { logout } from '@/store/slices/authSlice';
+import { useLogout } from '@/hooks/useLogout';
 import { vi } from '@/lib/i18n';
 import { ROUTES } from '@/constants/routes';
 import { areaOf, homeForRole } from '@/lib/role-routes';
@@ -30,7 +29,7 @@ export function Header() {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const dispatch = useDispatch();
+  const logout = useLogout();
   const { isAuthenticated, user, isAdmin } = useAuth();
   const { data: cartData } = useGetCartQuery(undefined, {
     skip: !mounted || !isAuthenticated,
@@ -42,7 +41,7 @@ export function Header() {
   }, []);
 
   const handleLogout = () => {
-    dispatch(logout());
+    logout();
     router.push(ROUTES.home);
   };
 
